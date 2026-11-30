@@ -112,7 +112,7 @@ const fmt=n=>{if(n==null||n==='')return '';const v=Math.round(Number(n)*100)/100
 const dm=k=>k?Number(k.slice(8,10))+'/'+Number(k.slice(5,7)):'';
 const mlabel=k=>TH_MON[Number(k.slice(5,7))-1]+' '+String(Number(k.slice(0,4))+543).slice(-2);
 /* ===== ตั้งค่า: วางลิงก์ Web app ของ Apps Script (ลงท้ายด้วย /exec) ===== */
-const API_URL='PASTE_WEB_APP_URL_HERE';
+const API_URL='https://script.google.com/macros/s/AKfycbyTzbA7r9tFj1Nv8_tghBQ3SNbmAL4G0-0UGRY4Gwe_9Jf-zzoFj2DCBNey-zZfVRdxww/exec';
 // ลิงก์ระบบ: ใช้ค่าที่ตั้งในหน้าเว็บ (เก็บในเครื่อง) ก่อน ถ้าไม่มีใช้ API_URL ด้านบน
 const cleanUrl=u=>String(u||'').trim().replace(/[?#].*$/,'');
 (function(){try{const q=new URLSearchParams(location.search).get('api');if(q)localStorage.setItem('stock_api',cleanUrl(q))}catch(e){}})();
