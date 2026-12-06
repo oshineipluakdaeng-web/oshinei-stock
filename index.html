@@ -244,7 +244,10 @@ function setSync(){$('#sync').textContent='↻ '+(D&&D.at||'--:--')}
 // เปิดเร็ว: แสดงข้อมูลชุดล่าสุดที่จำไว้ในเครื่องทันที แล้วดึงข้อมูลใหม่จากชีตตามมา
 function saveLocal(){try{localStorage.setItem('stock_init',JSON.stringify(D))}catch(e){}}
 function loadLocal(){try{const x=JSON.parse(localStorage.getItem('stock_init')||'null');return x&&x.v===4&&x.W&&x.items?x:null}catch(e){return null}}
-function initUI(){
+// เรียงรายการตามใบสั่งซื้อ → หมวด (ครัวร้อน, ครัวซูชิ, บริการ, บาร์น้ำ, ซอส, แพ็คเกจจิ้ง, ยูนิฟอร์ม) → ลำดับในชีต
+function sortItems(){if(!D||!D.items)return;const fo=D.forms||[],so=D.secs||[],ix=(a,v)=>{const i=a.indexOf(v);return i<0?99:i};
+  D.items=D.items.map((x,i)=>[x,i]).sort((a,b)=>ix(fo,a[0].o)-ix(fo,b[0].o)||ix(so,a[0].g)-ix(so,b[0].g)||a[1]-b[1]).map(x=>x[0])}
+function initUI(){sortItems();
   if(!$('#date').value||$('#date').value===$('#date').dataset.auto){$('#date').value=D.today;$('#date').dataset.auto=D.today}
   if(!$('#user').value)$('#user').value=recall('stock_user');
   $('#staffList').innerHTML=D.staff.map(s=>`<option value="${esc(s)}">`).join('');
@@ -263,7 +266,7 @@ let syncing=false;
 async function resync(force){
   if(syncing||!D)return;if(!force&&$('#ov').classList.contains('show'))return;
   syncing=true;$('#sync').textContent='↻ …';
-  try{const n=await call('getInit');D=n;dash=null;saveLocal();setSync();
+  try{const n=await call('getInit');D=n;sortItems();dash=null;saveLocal();setSync();
     // ซิงค์อัตโนมัติ: อัปเดตข้อมูลเงียบ ๆ ไม่รีเฟรชหน้าจอระหว่างทำงาน (เห็นผลเมื่อเปลี่ยนหน้า/กด ↻)
     if(force&&!hasDraft()&&!$('#ov').classList.contains('show')){if(view==='front'&&sel)front=null;render(true)}
     if(force)toast('อัปเดตข้อมูลล่าสุดแล้ว')}
@@ -421,7 +424,7 @@ function addDlg(di){
     doAdd({name:n,ru:$('#nru').value.trim(),iu:$('#niu').value.trim(),f:$('#nf').value,price:$('#np').value,room:$('#nr').value})};
   async function doAdd(p){
     p.dept=D.depts[di];p.user=$('#user').value.trim();
-    try{const r=await call('addItem',p);const ix=D.items.findIndex(x=>x.c===r.item.c);if(ix>=0)D.items[ix]=r.item;else D.items.push(r.item);
+    try{const r=await call('addItem',p);const ix=D.items.findIndex(x=>x.c===r.item.c);if(ix>=0)D.items[ix]=r.item;else D.items.push(r.item);sortItems();
       if(!D.bal[r.item.c])D.bal[r.item.c]={s:0,sc:'',d:[['',0,0],['',0,0],['',0,0],['',0,0]]};
       closeModal();toast('เพิ่ม "'+r.item.n+'" เข้าใบ'+D.depts[di]+'แล้ว (ครั้งหน้าจะขึ้นเอง)');front=null;render(true);
       setTimeout(()=>{const i=document.querySelector(`tr[data-c="${CSS.escape(r.item.c)}"] input[data-k]`);if(i){i.scrollIntoView({block:'center'});i.focus()}},300);
@@ -505,7 +508,7 @@ function renderStore(){
       <input type="search" id="q" placeholder="🔍 ค้นหารหัสหรือชื่อ"><label style="font-size:14px;white-space:nowrap"><input type="checkbox" id="only"> เฉพาะที่กรอก</label>
       <label style="font-size:14px;white-space:nowrap"><input type="checkbox" id="blind" ${blind?'checked':''}> ซ่อนยอดระบบ (นับแบบไม่เห็นยอด)</label>
       <span id="sum" style="font-weight:700"></span><button class="btn" id="shortBtn">🔍 ของขาดรอตรวจ</button><button class="btn" id="lossBtn">📜 ประวัติของขาด</button></div>
-    <p class="hint">นับ 2 หน่วย: <b>เต็ม</b> (ยังไม่แกะ) + <b>เศษ</b> (แกะแล้ว) · <b>ระบบควรเหลือ</b> = นับครั้งก่อน + รับเข้า − เบิกตามใบเบิก (ซิงค์กับใบเบิก/รับเข้า) · <b class="neg">ขาด</b> = ของออกจากคลังมากกว่าที่มีใบเบิก → ตรวจ: ลืมเขียนใบเบิก / ของเสีย / ของหาย / นับผิด · ช่องว่างทั้งคู่ = ไม่บันทึก</p>
+    
     <table><thead><tr><th>#</th><th>รายการ</th>${blind?'':'<th>ระบบควรเหลือ<span class="sub">นับก่อน + รับ − เบิก</span></th>'}<th>นับเต็ม</th><th>นับเศษ</th><th>นับได้ · ส่วนต่าง</th></tr></thead>
     <tbody id="tb">${groupRows(storeRoom==='ทั้งหมด'?sortRoom(items):items,x=>storeRoom==='ทั้งหมด'?x.r:x.o+' · '+x.g,storeRoom==='ทั้งหมด'?roomHead:catHead,row,cols)}</tbody></table>`;
   $('#main').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{storeRoom=b.dataset.r;render()});
@@ -831,7 +834,7 @@ function unitDlg(it){
     if(p.ru!==p.iu&&!(Number(p.f)>0)){toast('ใส่ค่าแปลงให้ถูกต้อง',1);return}
     if(p.iu!==it.iu&&!(Number(p.k)>0)){toast('ใส่ว่า 1 '+it.iu+' เดิม = กี่ '+p.iu,1);$('#uk').focus();return}
     $('#uok').disabled=true;$('#uok').textContent='กำลังบันทึก…';
-    try{const r=await call('updateUnits',p);const ix=D.items.findIndex(x=>x.c===it.c);if(ix>=0)D.items[ix]=r.item;
+    try{const r=await call('updateUnits',p);const ix=D.items.findIndex(x=>x.c===it.c);if(ix>=0)D.items[ix]=r.item;sortItems();
       D.units=r.units;D.bal=r.bal;dash=null;if(draft.unit)delete draft.unit[it.c];if(draft.price)delete draft.price[it.c];
       closeModal();toast('บันทึกหน่วยของ "'+it.n+'" ลงตั้งค่าสินค้าแล้ว ✓');render(true)}
     catch(e){$('#uok').disabled=false;$('#uok').textContent='บันทึก';if(!fail(e,()=>{}))toast('บันทึกไม่สำเร็จ: '+(e.message||e),1)}};
@@ -868,7 +871,7 @@ function newItemDlg(){
     if(!p.sec){toast('กรุณาเลือกหรือพิมพ์หมวด',1);$('#ng').focus();return}
     if(p.iu&&p.iu!==p.ru&&!(Number(p.f)>0)){toast('ใส่ค่าแปลงให้ถูกต้อง',1);return}
     $('#nok').disabled=true;$('#nok').textContent='กำลังบันทึก…';
-    try{const r=await call('addItem',p);D.items.push(r.item);D.bal[r.item.c]={s:0,sc:'',m:['',0,0,0],u:[0,0,0],d:[['',0,0],['',0,0],['',0,0],['',0,0]]};
+    try{const r=await call('addItem',p);D.items.push(r.item);sortItems();D.bal[r.item.c]={s:0,sc:'',m:['',0,0,0],u:[0,0,0],d:[['',0,0],['',0,0],['',0,0],['',0,0]]};
       [p.ru,p.iu].forEach(u=>{if(u&&D.units&&!D.units.includes(u))D.units.push(u)});dash=null;saveLocal();
       closeModal();toast(`เพิ่ม "${r.item.n}" (${r.item.c}) แล้ว ✓ กรอกจำนวนรับได้เลย`);render(true);
       setTimeout(()=>{const i=document.querySelector(`tr[data-c="${CSS.escape(r.item.c)}"] input[data-k=qty]`);if(i){i.scrollIntoView({block:'center'});i.focus()}},300)}
