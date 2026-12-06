@@ -132,7 +132,7 @@ tr.r-low td{background:#fff5f5}tr.r-over td{background:#fffbea}
 </head>
 <body>
 <header>
-  <h1>📦 สต็อก โอชิเน ปลวกแดง <small style="font-size:11px;font-weight:400;opacity:.6">เว็บรุ่น 07/12 01:40</small></h1>
+  <h1>📦 สต็อก โอชิเน ปลวกแดง <small style="font-size:11px;font-weight:400;opacity:.6">เว็บรุ่น 07/12 01:55</small></h1>
   <nav id="nav">
     <button data-v="issue" class="on">ใบเบิก</button>
     <button data-v="front">นับหน้างาน</button>
@@ -681,7 +681,7 @@ function dashLocal(){
     const frontI=frontAll(it.c),totalI=b.s+frontI,total=totalI/f;
     const u=(b.u||[0,0,0]).map(q=>Math.round(q/f*1e4)/1e4);
     let avg=null,avgBase=false;
-    if(nv)avg=Math.round(u.reduce((s,q,i)=>s+(validW[i]?q:0),0)/nv*1e4)/1e4;else if(it.b!=null){avg=it.b;avgBase=true}
+    {const n2=validW.filter((v,i)=>v&&i>0).length;if(n2)avg=Math.round(u.reduce((s,q,i)=>s+(i>0&&validW[i]?q:0),0)/n2*1e4)/1e4;else if(it.b!=null){avg=it.b;avgBase=true}}
     let max=it.mx,maxSim=false;
     if(it.mn!=null&&max==null){max=Math.ceil(it.mn+Math.max(avg||0,it.mn*.5));maxSim=true}
     let st='nomin',order=0;
@@ -707,7 +707,7 @@ async function renderOrder(){
     return `<tr data-c="${esc(it.c)}" data-s="${esc(it.n+' '+it.c)}" class="r-${r.st}"><td class="nm"><span class="cd" style="display:inline">${esc(it.c)}</span><br>${esc(it.n)}</td>
       <td class="num">${it.p==null?'–':money(it.p)}</td><td>${esc(it.ru)}</td>
       <td class="num"><b>${esc(r.txt)}</b><span class="sub">คลัง ${fmt(r.store)} · หน้างาน ${fmt(r.front)}${r.sc?' · นับ '+dm(r.sc):''}</span></td>
-      <td class="num">${r.avg==null?'–':fmt(r.avg)}${r.avgBase?'<span class="sim">*</span>':''}</td>
+      <td class="num" style="white-space:nowrap">${r.w.map((v,i)=>dash.validW[i]?fmt(v):'–').join(' / ')}</td>
       <td class="num">${r.min==null?'–':fmt(r.min)} / ${r.max==null?'–':fmt(r.max)+(r.maxSim?'<span class="sim">*</span>':'')}</td>
       <td class="ord">${r.order?fmt(r.order):''}</td>
       <td><input inputmode="decimal" data-k="oq" value="${esc(v)}"><span class="sub">${esc(it.ou||it.ru)}</span></td><td class="num ov">${val(it.c)?money(val(it.c)):''}</td></tr>`};
@@ -716,8 +716,8 @@ async function renderOrder(){
     <div class="bar"><span class="ttl">ใบสั่งซื้อ · ${roomLbl(orderRoom)}</span>${supSelect('osup')}<input type="search" id="q" placeholder="🔍 ค้นหารหัสหรือชื่อ">
       <label style="font-size:14px;white-space:nowrap"><input type="checkbox" id="need" ${onlyNeed?'checked':''}> เฉพาะต้องสั่ง/ที่กรอก</label>
       <button class="btn" id="fill">ใส่ยอดแนะนำ</button><button class="btn" id="pr">🖨 พิมพ์ใบสั่ง</button><button class="btn" id="hist">ใบสั่งก่อนหน้า</button></div>
-    <p class="hint">คงเหลือ = คลังหลังบ้าน + หน้างาน (เต็ม + เศษ) · ใช้/สัปดาห์ = เฉลี่ยเบิก 3 สัปดาห์ล่าสุด · แนะนำ = เติมถึง Max เมื่อคงเหลือ ≤ Min · ยอดที่กรอกจำไว้ในเครื่องจนกว่าจะบันทึก</p>
-    <table><thead><tr><th>Code / รายการสินค้า</th><th>ราคา</th><th>หน่วย</th><th>คงเหลือล่าสุด</th><th>ใช้/สัปดาห์</th><th>Min / Max</th><th>แนะนำ</th><th>ยอดสั่ง</th><th>มูลค่า</th></tr></thead>
+    <p class="hint">คงเหลือ = คลังหลังบ้าน + หน้างาน (เต็ม + เศษ) · เบิก 1 / 2 / 3 สัปดาห์ก่อน = ยอดเบิกรวมของแต่ละสัปดาห์ (บล็อก 7 วัน) · แนะนำ = เติมถึง Max เมื่อคงเหลือ ≤ Min · ยอดที่กรอกจำไว้ในเครื่องจนกว่าจะบันทึก</p>
+    <table><thead><tr><th>Code / รายการสินค้า</th><th>ราคา</th><th>หน่วย</th><th>คงเหลือล่าสุด</th><th>เบิก 1 / 2 / 3<br>สัปดาห์ก่อน</th><th>Min / Max</th><th>แนะนำ</th><th>ยอดสั่ง</th><th>มูลค่า</th></tr></thead>
     <tbody id="tb">${groupRows(shown,roomKey(orderRoom),catHead,row,9)}</tbody></table>`;
   $('#main').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{orderRoom=b.dataset.r;render()});
   $('#need').onchange=e=>{onlyNeed=e.target.checked;render(true)};
@@ -911,17 +911,16 @@ async function renderDash(force){
   $('#main').innerHTML=`<div class="chips">${chip('all','ทั้งหมด','')}${chip('low','ต้องสั่ง','c-low')}${chip('over','เกิน Max','c-over')}${chip('ok','ปกติ','c-ok')}${chip('nomin','ยังไม่ตั้ง Min','c-nomin')}</div>
     <div class="bar">${supSelect('dsup')}<input type="search" id="dq" placeholder="🔍 ค้นหารหัสหรือชื่อ"><select id="dcat"><option value="">ทุกหมวด</option>${cats.map(g=>`<option>${esc(g)}</option>`).join('')}</select>
       <button class="btn" id="dref">↻ อัปเดต</button><button class="btn" id="dpr">🖨 พิมพ์</button></div>
-    <p class="hint">หน่วยใหญ่ · คงเหลือรวม = คลังหลังบ้าน + หน้างาน · เบิกย้อนหลังนับ 7 วันต่อสัปดาห์จากวันนี้ (อัปเดตทุกวัน) · <span class="sim">*</span> Max จำลอง / ค่าตั้งต้น · ข้อมูล ณ ${dm(dash.today)}</p>
+    <p class="hint">หน่วยใหญ่ · คงเหลือรวม = คลังหลังบ้าน + หน้างาน · เบิกแต่ละช่อง = ยอดรวมของสัปดาห์นั้น (บล็อก 7 วัน ครบ 7 วันแล้วเลื่อนเป็นสัปดาห์ที่ 2) · <span class="sim">*</span> Max จำลอง · ข้อมูล ณ ${dm(dash.today)}</p>
     <table id="dt"><thead><tr><th>สินค้า</th><th>หน่วย</th><th>คลัง</th><th>หน้างาน</th><th>คงเหลือรวม</th><th>Min</th><th>Max</th><th>สถานะ</th><th>แนะนำสั่ง</th>
-      ${wl.map(w=>`<th>${w}</th>`).join('')}<th>เฉลี่ย<br>/สัปดาห์</th></tr></thead><tbody id="dtb"></tbody></table>`;
+      ${wl.map(w=>`<th>${w}</th>`).join('')}</tr></thead><tbody id="dtb"></tbody></table>`;
   const draw=()=>{const q=$('#dq').value,g=$('#dcat').value;
     const rows=R.filter(r=>supOk(r.it)&&(dashFilter==='all'||r.st===dashFilter)&&(!g||r.it.o+' · '+r.it.g===g)&&fuzzy(q,r.it.n+' '+r.c+' '+(r.it.s||'')));
     $('#dtb').innerHTML=rows.length?rows.map(r=>`<tr class="r-${r.st}"><td class="nm">${esc(r.it.n)} <button class="ued" data-e="${esc(r.c)}" title="แก้ Supplier / หน่วย / หมวด">✏️</button><span class="cd">${esc(r.c)} · ${esc(r.it.g)} · ห้อง${esc(r.it.r)}${r.it.s?' · '+esc(r.it.s):''}</span></td><td>${unitLbl(r.it)}</td>
       <td class="num">${fmt(r.store)}</td><td class="num">${fmt(r.front)}</td><td class="num"><b>${fmt(r.total)}</b>${two(r.it)?`<span class="sub">${esc(r.txt)}</span>`:''}</td>
       <td class="num">${r.min==null?'–':fmt(r.min)}</td><td class="num">${r.max==null?'–':fmt(r.max)+(r.maxSim?'<span class="sim">*</span>':'')}</td>
       <td><span class="pill p-${r.st}">${lbl[r.st]}</span></td><td class="ord">${r.order?fmt(r.order):''}</td>
-      ${r.w.map((v,i)=>`<td class="num">${dash.validW[i]?fmt(v):'–'}</td>`).join('')}
-      <td class="num"><b>${r.avg==null?'–':fmt(r.avg)}</b>${r.avgBase?'<span class="sim">*</span>':''}</td></tr>`).join(''):'<tr><td colspan="14" class="empty">ไม่มีรายการ</td></tr>'};
+      ${r.w.map((v,i)=>`<td class="num">${dash.validW[i]?fmt(v):'–'}</td>`).join('')}</tr>`).join(''):'<tr><td colspan="13" class="empty">ไม่มีรายการ</td></tr>'};
   $('#main').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{dashFilter=b.dataset.f;renderDash()});
   $('#dq').oninput=draw;$('#dcat').onchange=draw;$('#dsup').onchange=e=>{supF=e.target.value;draw()};
   $('#dtb').addEventListener('click',e=>{const b=e.target.closest('.ued');if(b)unitDlg(itemBy(b.dataset.e))});$('#dref').onclick=()=>renderDash(true);
