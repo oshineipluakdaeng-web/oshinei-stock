@@ -160,7 +160,7 @@ const API_URL='https://script.google.com/macros/s/AKfycbyTzbA7r9tFj1Nv8_tghBQ3SN
 const COLORS=['var(--hk)','var(--ss)','var(--st)','var(--sv)'];
 const ROOMC={'แห้ง':'var(--dry)','แช่เย็น':'var(--chill)','แช่แข็ง':'var(--frz)'};
 const ROOMI={'แห้ง':'📦','แช่เย็น':'❄️','แช่แข็ง':'🧊'};
-let D=null,view='issue',sel=null,draft={},dash=null,dashFilter='all',front=null,frontMode='day',storeRoom='แห้ง',orderForm='ของแห้ง',onlyNeed=false;
+let supF='',D=null,view='issue',sel=null,draft={},dash=null,dashFilter='all',front=null,frontMode='day',storeRoom='แห้ง',orderForm='ของแห้ง',onlyNeed=false;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=n=>{if(n==null||n==='')return '';const v=Math.round(Number(n)*100)/100;return v.toLocaleString('th-TH',{maximumFractionDigits:2})};
@@ -245,6 +245,10 @@ function setSync(){$('#sync').textContent='↻ '+(D&&D.at||'--:--')}
 function saveLocal(){try{localStorage.setItem('stock_init',JSON.stringify(D))}catch(e){}}
 function loadLocal(){try{const x=JSON.parse(localStorage.getItem('stock_init')||'null');return x&&x.v===4&&x.W&&x.items?x:null}catch(e){return null}}
 // เรียงรายการตามใบสั่งซื้อ → หมวด (ครัวร้อน, ครัวซูชิ, บริการ, บาร์น้ำ, ซอส, แพ็คเกจจิ้ง, ยูนิฟอร์ม) → ลำดับในชีต
+function addSup(x){x=String(x||'').trim();if(x&&D.suppliers&&!D.suppliers.includes(x))D.suppliers.push(x)}
+function supSelect(id){const L=[...new Set([...(D.suppliers||[]),...D.items.map(x=>x.s).filter(Boolean)])].sort();
+  return `<select id="${id}" style="max-width:220px"><option value="">ทุก Supplier</option>${L.map(x=>`<option ${x===supF?'selected':''}>${esc(x)}</option>`).join('')}<option value="__none" ${supF==='__none'?'selected':''}>ยังไม่ระบุ Supplier</option></select>`}
+const supOk=it=>!supF||(supF==='__none'?!it.s:it.s===supF);
 function sortItems(){if(!D||!D.items)return;const fo=D.forms||[],so=D.secs||[],ix=(a,v)=>{const i=a.indexOf(v);return i<0?99:i};
   D.items=D.items.map((x,i)=>[x,i]).sort((a,b)=>ix(fo,a[0].o)-ix(fo,b[0].o)||ix(so,a[0].g)-ix(so,b[0].g)||a[1]-b[1]).map(x=>x[0])}
 function initUI(){sortItems();
@@ -685,10 +689,11 @@ async function renderOrder(){
   if(!dash){$('#main').innerHTML='<div class="empty">กำลังคำนวณยอดคงเหลือ…</div>';
     dash=dashLocal()}
   const R=Object.fromEntries(dash.rows.map(r=>[r.c,r]));
-  const items=D.items.filter(x=>x.o===orderForm&&R[x.c]);
+  const ALLF='ทุกใบ',inF=x=>orderForm===ALLF||x.o===orderForm;
+  const items=D.items.filter(x=>inF(x)&&R[x.c]);
   const q=draft.oq||{};
   const val=c=>{const it=itemBy(c),v=q[c];return valOk(v)&&it.p!=null?Number(v)*it.p:0};
-  const tot=()=>D.items.filter(x=>x.o===orderForm).reduce((s,x)=>s+val(x.c),0);
+  const tot=()=>D.items.filter(inF).reduce((s,x)=>s+val(x.c),0);
   const row=(it,i)=>{const r=R[it.c],v=q[it.c]||'';
     return `<tr data-c="${esc(it.c)}" data-s="${esc(it.n+' '+it.c)}" class="r-${r.st}"><td class="nm"><span class="cd" style="display:inline">${esc(it.c)}</span><br>${esc(it.n)}</td>
       <td class="num">${it.p==null?'–':money(it.p)}</td><td>${esc(it.ru)}</td>
@@ -697,17 +702,18 @@ async function renderOrder(){
       <td class="num">${r.min==null?'–':fmt(r.min)} / ${r.max==null?'–':fmt(r.max)+(r.maxSim?'<span class="sim">*</span>':'')}</td>
       <td class="ord">${r.order?fmt(r.order):''}</td>
       <td><input inputmode="decimal" data-k="oq" value="${esc(v)}"><span class="sub">${esc(it.ou||it.ru)}</span></td><td class="num ov">${val(it.c)?money(val(it.c)):''}</td></tr>`};
-  const shown=onlyNeed?items.filter(x=>R[x.c].st==='low'||valOk(q[x.c])):items;
-  $('#main').innerHTML=`<div class="chips">${D.forms.map(f=>{const n=D.items.filter(x=>x.o===f&&R[x.c]&&R[x.c].st==='low').length;
-      return `<button class="chip ${orderForm===f?'on':''}" data-f="${f}"><span>ใบ${f}</span><b class="${n?'c-low':''}">${n} <small style="font-size:13px">ต้องสั่ง</small></b></button>`}).join('')}</div>
-    <div class="bar"><span class="ttl">ใบสั่งซื้อ · ${esc(orderForm)}</span><input type="search" id="q" placeholder="🔍 ค้นหารหัสหรือชื่อ">
+  const shown=(onlyNeed?items.filter(x=>R[x.c].st==='low'||valOk(q[x.c])):items).filter(supOk);
+  $('#main').innerHTML=`<div class="chips">${D.forms.concat([ALLF]).map(f=>{const n=D.items.filter(x=>(f===ALLF||x.o===f)&&R[x.c]&&R[x.c].st==='low').length;
+      return `<button class="chip ${orderForm===f?'on':''}" data-f="${f}"><span>${f===ALLF?'🗂 ทุกใบ':'ใบ'+f}</span><b class="${n?'c-low':''}">${n} <small style="font-size:13px">ต้องสั่ง</small></b></button>`}).join('')}</div>
+    <div class="bar"><span class="ttl">ใบสั่งซื้อ · ${esc(orderForm)}</span>${supSelect('osup')}<input type="search" id="q" placeholder="🔍 ค้นหารหัสหรือชื่อ">
       <label style="font-size:14px;white-space:nowrap"><input type="checkbox" id="need" ${onlyNeed?'checked':''}> เฉพาะต้องสั่ง/ที่กรอก</label>
       <button class="btn" id="fill">ใส่ยอดแนะนำ</button><button class="btn" id="pr">🖨 พิมพ์ใบสั่ง</button><button class="btn" id="hist">ใบสั่งก่อนหน้า</button></div>
     <p class="hint">คงเหลือ = คลังหลังบ้าน + หน้างาน (เต็ม + เศษ) · ใช้/สัปดาห์ = เฉลี่ยเบิก 3 สัปดาห์ล่าสุด · แนะนำ = เติมถึง Max เมื่อคงเหลือ ≤ Min · ยอดที่กรอกจำไว้ในเครื่องจนกว่าจะบันทึก</p>
     <table><thead><tr><th>Code / รายการสินค้า</th><th>ราคา</th><th>หน่วย</th><th>คงเหลือล่าสุด</th><th>ใช้/สัปดาห์</th><th>Min / Max</th><th>แนะนำ</th><th>ยอดสั่ง</th><th>มูลค่า</th></tr></thead>
-    <tbody id="tb">${groupRows(shown,x=>x.g,catHead,row,9)}</tbody></table>`;
+    <tbody id="tb">${groupRows(shown,x=>orderForm===ALLF?x.o+' · '+x.g:x.g,catHead,row,9)}</tbody></table>`;
   $('#main').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{orderForm=b.dataset.f;render()});
   $('#need').onchange=e=>{onlyNeed=e.target.checked;render(true)};
+  $('#osup').onchange=e=>{supF=e.target.value;render(true)};
   const tb=$('#tb');
   const upd=(tr,i)=>{i.classList.toggle('filled',valOk(i.value)&&Number(i.value)>0);const v=val(tr.dataset.c);tr.querySelector('.ov').textContent=v?money(v):'';saveOrderDraft();foot()};
   wireTable(tb,upd);tb.querySelectorAll('input[data-k]').forEach(i=>{if(i.value)i.classList.add('filled')});
@@ -715,8 +721,8 @@ async function renderOrder(){
   $('#fill').onclick=()=>{let n=0;items.forEach(it=>{const r=R[it.c];if(r.order&&!valOk(q[it.c])){(draft.oq=draft.oq||{})[it.c]=String(r.order);n++}});saveOrderDraft();render(true);toast(n?`ใส่ยอดแนะนำ ${n} รายการ (แก้ได้)`:'ไม่มีรายการที่ต้องเติม')};
   $('#pr').onclick=()=>printOrder(orderForm,null);
   $('#hist').onclick=()=>histDlg('order');
-  const lines=()=>Object.entries(draft.oq||{}).filter(([c,v])=>valOk(v)&&Number(v)>0&&itemBy(c)&&itemBy(c).o===orderForm).map(([c,v])=>({code:c,qty:Number(v),total:R[c]?R[c].total:null,sug:R[c]?R[c].order:''}));
-  const foot=()=>{footer(lines().length,'บันทึกใบสั่งซื้อ',save,()=>{if(confirm('ล้างยอดสั่งของใบ'+orderForm+'?')){D.items.filter(x=>x.o===orderForm).forEach(x=>{if(draft.oq)delete draft.oq[x.c]});saveOrderDraft();render(true)}});
+  const lines=()=>Object.entries(draft.oq||{}).filter(([c,v])=>valOk(v)&&Number(v)>0&&itemBy(c)&&inF(itemBy(c))).map(([c,v])=>({code:c,qty:Number(v),total:R[c]?R[c].total:null,sug:R[c]?R[c].order:''}));
+  const foot=()=>{footer(lines().length,'บันทึกใบสั่งซื้อ',save,()=>{if(confirm('ล้างยอดสั่งของใบ'+orderForm+'?')){D.items.filter(inF).forEach(x=>{if(draft.oq)delete draft.oq[x.c]});saveOrderDraft();render(true)}});
     $('#footCnt').textContent=lines().length?`สั่ง ${lines().length} รายการ · มูลค่ารวม ${money(tot())} บาท`:'ยังไม่ได้กรอกยอดสั่ง'};
   foot();
   function save(){
@@ -738,9 +744,9 @@ async function renderOrder(){
 function printOrder(form,doc){
   const q=doc?doc.q:(draft.oq||{}),R=dash?Object.fromEntries(dash.rows.map(r=>[r.c,r])):{};
   const only=confirm('พิมพ์เฉพาะรายการที่มียอดสั่ง?\n(ยกเลิก = พิมพ์ทุกรายการแบบใบสั่งซื้อเดิม)');
-  const items=D.items.filter(x=>x.o===form&&(!only||valOk(q[x.c])&&Number(q[x.c])>0));
+  const all=form==='ทุกใบ',items=D.items.filter(x=>(all||x.o===form)&&(!only||valOk(q[x.c])&&Number(q[x.c])>0));
   let tot=0,html='',last=null;
-  items.forEach(it=>{if(it.g!==last){html+=`<tr class="cat"><td colspan="8">${esc(it.g)}</td></tr>`;last=it.g}
+  items.forEach(it=>{const gk=all?it.o+' · '+it.g:it.g;if(gk!==last){html+=`<tr class="cat"><td colspan="8">${esc(gk)}</td></tr>`;last=gk}
     const v=valOk(q[it.c])&&Number(q[it.c])>0?Number(q[it.c]):'',m=v&&it.p!=null?v*it.p:'';if(m)tot+=m;
     html+=`<tr><td>${esc(it.c)}</td><td class="l">${esc(it.n)}</td><td>${it.p==null?'':money(it.p)}</td><td>${esc(it.ru)}</td><td>${R[it.c]?esc(R[it.c].txt):''}</td><td><b>${v===''?'':fmt(v)}</b></td><td>${esc(it.ou||it.ru)}</td><td>${m===''?'':money(m)}</td></tr>`});
   printHTML(`<h2>แบบฟอร์มใบสั่งซื้อสินค้า สำหรับสาขาปลวกแดง — ${esc(form)}</h2>
@@ -754,7 +760,7 @@ async function histDlg(kind){
     modal(`<h3>${kind==='order'?'ใบสั่งซื้อ':'ใบเบิก'}ก่อนหน้า (ล่าสุด 40 ใบ)</h3><div class="lst">${H.length?H.map((h,i)=>`<div><span><b>${esc(h.no)}</b><span class="sub">${dmy(h.date)} · ${h.lines.length} รายการ · ${esc(h.user)}</span></span><button class="btn" data-i="${i}">🖨 พิมพ์</button></div>`).join(''):'<div class="empty">ยังไม่มี</div>'}</div><div class="acts"><button class="btn" id="hc">ปิด</button></div>`);
     $('#hc').onclick=closeModal;
     $('#modal').querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>{const h=H[+b.dataset.i];
-      if(kind==='order'){const it0=itemBy(h.lines[0][0]);printOrder(it0?it0.o:orderForm,{no:h.no,date:h.date,user:h.user,q:Object.fromEntries(h.lines.map(l=>[l[0],l[2]]))})}
+      if(kind==='order'){const fs=[...new Set(h.lines.map(l=>(itemBy(l[0])||{}).o).filter(Boolean))];printOrder(fs.length===1?fs[0]:'ทุกใบ',{no:h.no,date:h.date,user:h.user,q:Object.fromEntries(h.lines.map(l=>[l[0],l[2]]))})}
       else printIssue(h)});
   }catch(e){closeModal();if(!fail(e,()=>histDlg(kind)))toast(e.message||String(e),1)}
 }
@@ -809,7 +815,8 @@ function unitDlg(it){
   modal(`<h3>✏️ ข้อมูลสินค้า</h3><div style="margin-bottom:10px"><b>${esc(it.n)}</b><span class="sub">${esc(it.c)} · บันทึกลงแท็บ "ตั้งค่าสินค้า" ให้อัตโนมัติ · พิมพ์ชื่อหน่วย/หมวดใหม่ได้เลย</span></div>
     <div class="frm"><div><label>ใบสั่งซื้อ</label><select id="uform">${D.forms.map(f=>`<option ${f===it.o?'selected':''}>${esc(f)}</option>`).join('')}</select></div>
       <div><label>หมวด</label><input id="usec" list="useclist" value="${esc(it.g)}"><datalist id="useclist"></datalist></div>
-      <div><label>ห้องเก็บ</label><select id="uroom">${D.rooms.map(r=>`<option ${r===it.r?'selected':''}>${esc(r)}</option>`).join('')}</select></div><div></div>
+      <div><label>ห้องเก็บ</label><select id="uroom">${D.rooms.map(r=>`<option ${r===it.r?'selected':''}>${esc(r)}</option>`).join('')}</select></div>
+      <div><label>Supplier</label><input id="usup" list="suplist" value="${esc(it.s||'')}" placeholder="เลือกหรือพิมพ์ชื่อใหม่"><datalist id="suplist">${(D.suppliers||[]).map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>
       <div><label>หน่วยใหญ่ (สั่ง / รับ / นับเต็ม)</label><input id="uru" list="ulist2" value="${esc(it.ru)}"></div>
       <div><label>หน่วยเศษ (เบิก / นับหน้างาน)</label><input id="uiu" list="ulist2" value="${esc(it.iu)}"></div>
       <div><label>1 หน่วยใหญ่ = กี่หน่วยเศษ</label><input id="uf" inputmode="decimal" value="${esc(it.f)}"></div>
@@ -828,13 +835,13 @@ function unitDlg(it){
   $('#uno').onclick=closeModal;
   $('#uok').onclick=async()=>{
     const p={code:it.c,ru:$('#uru').value.trim(),iu:$('#uiu').value.trim(),f:$('#uf').value,price:$('#up').value.trim(),ou:$('#uou').value.trim(),k:$('#uk').value,
-      form:$('#uform').value,sec:$('#usec').value.trim(),room:$('#uroom').value};
+      form:$('#uform').value,sec:$('#usec').value.trim(),room:$('#uroom').value,sup:$('#usup').value.trim()};
     if(!p.ru){toast('กรุณาใส่หน่วยใหญ่',1);return}
     if(!p.iu)p.iu=p.ru;
     if(p.ru!==p.iu&&!(Number(p.f)>0)){toast('ใส่ค่าแปลงให้ถูกต้อง',1);return}
     if(p.iu!==it.iu&&!(Number(p.k)>0)){toast('ใส่ว่า 1 '+it.iu+' เดิม = กี่ '+p.iu,1);$('#uk').focus();return}
     $('#uok').disabled=true;$('#uok').textContent='กำลังบันทึก…';
-    try{const r=await call('updateUnits',p);const ix=D.items.findIndex(x=>x.c===it.c);if(ix>=0)D.items[ix]=r.item;sortItems();
+    try{const r=await call('updateUnits',p);addSup(p.sup);const ix=D.items.findIndex(x=>x.c===it.c);if(ix>=0)D.items[ix]=r.item;sortItems();
       D.units=r.units;D.bal=r.bal;dash=null;if(draft.unit)delete draft.unit[it.c];if(draft.price)delete draft.price[it.c];
       closeModal();toast('บันทึกหน่วยของ "'+it.n+'" ลงตั้งค่าสินค้าแล้ว ✓');render(true)}
     catch(e){$('#uok').disabled=false;$('#uok').textContent='บันทึก';if(!fail(e,()=>{}))toast('บันทึกไม่สำเร็จ: '+(e.message||e),1)}};
@@ -853,7 +860,8 @@ function newItemDlg(){
       <div><label>ราคา / หน่วยรับเข้า (บาท)</label><input id="np" inputmode="decimal"></div>
       <div><label>ห้องเก็บ</label><select id="nr">${D.rooms.map(r=>`<option>${r}</option>`).join('')}</select></div>
       <div><label>ใบสั่งซื้อ</label><select id="no">${D.forms.map(f=>`<option ${f==='ซื้อเอง'?'selected':''}>${f}</option>`).join('')}</select></div>
-      <div class="full"><label>หมวด</label><input id="ng" list="glist" placeholder="เช่น ผัก, ครัวร้อน"><datalist id="glist"></datalist></div>
+      <div><label>หมวด</label><input id="ng" list="glist" placeholder="เช่น ครัวร้อน"><datalist id="glist"></datalist></div>
+      <div><label>Supplier</label><input id="nsup" list="suplist" placeholder="เลือกหรือพิมพ์ชื่อใหม่"><datalist id="suplist">${(D.suppliers||[]).map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>
       <div class="full"><label>แผนกที่เบิกสินค้านี้ (ขึ้นในใบเบิก/ใบนับของแผนก)</label><div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:4px">${D.depts.map(d=>`<label style="font-size:15px;color:var(--ink)"><input type="checkbox" class="nd" value="${esc(d)}" style="width:auto"> ${esc(d)}</label>`).join('')}</div></div>
       <div class="full" id="nprev" style="font-weight:600;color:var(--navy)"></div>
       <datalist id="ulist3">${units.map(u=>`<option value="${esc(u)}">`).join('')}</datalist></div>
@@ -865,13 +873,13 @@ function newItemDlg(){
   $('#nx').onclick=closeModal;$('#nn').focus();
   $('#nok').onclick=async()=>{
     const p={name:$('#nn').value.trim(),ru:$('#nru').value.trim(),iu:$('#niu').value.trim(),f:$('#nf').value,price:$('#np').value.trim(),room:$('#nr').value,
-      newCode:$('#ncode').value.trim(),form:$('#no').value,sec:$('#ng').value.trim(),depts:[...document.querySelectorAll('.nd:checked')].map(x=>x.value),dept:'',user:$('#user').value.trim()};
+      newCode:$('#ncode').value.trim(),sup:$('#nsup').value.trim(),form:$('#no').value,sec:$('#ng').value.trim(),depts:[...document.querySelectorAll('.nd:checked')].map(x=>x.value),dept:'',user:$('#user').value.trim()};
     if(!p.name){toast('กรุณาใส่ชื่อสินค้า',1);return}
     if(!p.ru){toast('กรุณาใส่หน่วยรับเข้า',1);return}
     if(!p.sec){toast('กรุณาเลือกหรือพิมพ์หมวด',1);$('#ng').focus();return}
     if(p.iu&&p.iu!==p.ru&&!(Number(p.f)>0)){toast('ใส่ค่าแปลงให้ถูกต้อง',1);return}
     $('#nok').disabled=true;$('#nok').textContent='กำลังบันทึก…';
-    try{const r=await call('addItem',p);D.items.push(r.item);sortItems();D.bal[r.item.c]={s:0,sc:'',m:['',0,0,0],u:[0,0,0],d:[['',0,0],['',0,0],['',0,0],['',0,0]]};
+    try{const r=await call('addItem',p);addSup(p.sup);D.items.push(r.item);sortItems();D.bal[r.item.c]={s:0,sc:'',m:['',0,0,0],u:[0,0,0],d:[['',0,0],['',0,0],['',0,0],['',0,0]]};
       [p.ru,p.iu].forEach(u=>{if(u&&D.units&&!D.units.includes(u))D.units.push(u)});dash=null;saveLocal();
       closeModal();toast(`เพิ่ม "${r.item.n}" (${r.item.c}) แล้ว ✓ กรอกจำนวนรับได้เลย`);render(true);
       setTimeout(()=>{const i=document.querySelector(`tr[data-c="${CSS.escape(r.item.c)}"] input[data-k=qty]`);if(i){i.scrollIntoView({block:'center'});i.focus()}},300)}
@@ -889,21 +897,22 @@ async function renderDash(force){
   const lbl={low:'ต้องสั่ง',over:'เกิน Max',ok:'ปกติ',nomin:'ไม่มี Min'};
   const wl=dash.W.map((w,i)=>`เบิก ${i+1} สัปดาห์ก่อน<span class="sub">${dm(w[0])}–${dm(w[1])}</span>`);
   $('#main').innerHTML=`<div class="chips">${chip('all','ทั้งหมด','')}${chip('low','ต้องสั่ง','c-low')}${chip('over','เกิน Max','c-over')}${chip('ok','ปกติ','c-ok')}${chip('nomin','ยังไม่ตั้ง Min','c-nomin')}</div>
-    <div class="bar"><input type="search" id="dq" placeholder="🔍 ค้นหารหัสหรือชื่อ"><select id="dcat"><option value="">ทุกหมวด</option>${cats.map(g=>`<option>${esc(g)}</option>`).join('')}</select>
+    <div class="bar">${supSelect('dsup')}<input type="search" id="dq" placeholder="🔍 ค้นหารหัสหรือชื่อ"><select id="dcat"><option value="">ทุกหมวด</option>${cats.map(g=>`<option>${esc(g)}</option>`).join('')}</select>
       <button class="btn" id="dref">↻ อัปเดต</button><button class="btn" id="dpr">🖨 พิมพ์</button></div>
     <p class="hint">หน่วยใหญ่ · คงเหลือรวม = คลังหลังบ้าน + หน้างาน · เบิกย้อนหลังนับ 7 วันต่อสัปดาห์จากวันนี้ (อัปเดตทุกวัน) · <span class="sim">*</span> Max จำลอง / ค่าตั้งต้น · ข้อมูล ณ ${dm(dash.today)}</p>
     <table id="dt"><thead><tr><th>สินค้า</th><th>หน่วย</th><th>คลัง</th><th>หน้างาน</th><th>คงเหลือรวม</th><th>Min</th><th>Max</th><th>สถานะ</th><th>แนะนำสั่ง</th>
       ${wl.map(w=>`<th>${w}</th>`).join('')}<th>เฉลี่ย<br>/สัปดาห์</th></tr></thead><tbody id="dtb"></tbody></table>`;
   const draw=()=>{const q=$('#dq').value,g=$('#dcat').value;
-    const rows=R.filter(r=>(dashFilter==='all'||r.st===dashFilter)&&(!g||r.it.o+' · '+r.it.g===g)&&fuzzy(q,r.it.n+' '+r.c));
-    $('#dtb').innerHTML=rows.length?rows.map(r=>`<tr class="r-${r.st}"><td class="nm">${esc(r.it.n)}<span class="cd">${esc(r.c)} · ${esc(r.it.g)} · ห้อง${esc(r.it.r)}</span></td><td>${unitLbl(r.it)}</td>
+    const rows=R.filter(r=>supOk(r.it)&&(dashFilter==='all'||r.st===dashFilter)&&(!g||r.it.o+' · '+r.it.g===g)&&fuzzy(q,r.it.n+' '+r.c+' '+(r.it.s||'')));
+    $('#dtb').innerHTML=rows.length?rows.map(r=>`<tr class="r-${r.st}"><td class="nm">${esc(r.it.n)} <button class="ued" data-e="${esc(r.c)}" title="แก้ Supplier / หน่วย / หมวด">✏️</button><span class="cd">${esc(r.c)} · ${esc(r.it.g)} · ห้อง${esc(r.it.r)}${r.it.s?' · '+esc(r.it.s):''}</span></td><td>${unitLbl(r.it)}</td>
       <td class="num">${fmt(r.store)}</td><td class="num">${fmt(r.front)}</td><td class="num"><b>${fmt(r.total)}</b>${two(r.it)?`<span class="sub">${esc(r.txt)}</span>`:''}</td>
       <td class="num">${r.min==null?'–':fmt(r.min)}</td><td class="num">${r.max==null?'–':fmt(r.max)+(r.maxSim?'<span class="sim">*</span>':'')}</td>
       <td><span class="pill p-${r.st}">${lbl[r.st]}</span></td><td class="ord">${r.order?fmt(r.order):''}</td>
       ${r.w.map((v,i)=>`<td class="num">${dash.validW[i]?fmt(v):'–'}</td>`).join('')}
       <td class="num"><b>${r.avg==null?'–':fmt(r.avg)}</b>${r.avgBase?'<span class="sim">*</span>':''}</td></tr>`).join(''):'<tr><td colspan="14" class="empty">ไม่มีรายการ</td></tr>'};
   $('#main').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{dashFilter=b.dataset.f;renderDash()});
-  $('#dq').oninput=draw;$('#dcat').onchange=draw;$('#dref').onclick=()=>renderDash(true);
+  $('#dq').oninput=draw;$('#dcat').onchange=draw;$('#dsup').onchange=e=>{supF=e.target.value;draw()};
+  $('#dtb').addEventListener('click',e=>{const b=e.target.closest('.ued');if(b)unitDlg(itemBy(b.dataset.e))});$('#dref').onclick=()=>renderDash(true);
   $('#dpr').onclick=()=>printHTML(`<h2>Dashboard สต็อก — โอชิเน ปลวกแดง (${dmy(dash.today)})</h2>`+$('#dt').outerHTML.replace(/<span class="sub">/g,'<br><span>'));
   draw();
 }
