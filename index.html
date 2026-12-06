@@ -160,7 +160,7 @@ const API_URL='https://script.google.com/macros/s/AKfycbyTzbA7r9tFj1Nv8_tghBQ3SN
 const COLORS=['var(--hk)','var(--ss)','var(--st)','var(--sv)'];
 const ROOMC={'แห้ง':'var(--dry)','แช่เย็น':'var(--chill)','แช่แข็ง':'var(--frz)'};
 const ROOMI={'แห้ง':'📦','แช่เย็น':'❄️','แช่แข็ง':'🧊'};
-let supF='',D=null,view='issue',sel=null,draft={},dash=null,dashFilter='all',front=null,frontMode='day',storeRoom='แห้ง',orderForm='ของแห้ง',onlyNeed=false;
+let recvSup='',recvOnlySup=true,supF='',D=null,view='issue',sel=null,draft={},dash=null,dashFilter='all',front=null,frontMode='day',storeForm='ของแห้ง',orderForm='ของแห้ง',onlyNeed=false;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=n=>{if(n==null||n==='')return '';const v=Math.round(Number(n)*100)/100;return v.toLocaleString('th-TH',{maximumFractionDigits:2})};
@@ -495,8 +495,9 @@ function weekTable(items,wk,today){
 /* ===== 3) นับคลังหลังบ้าน (2 หน่วย: เต็ม + เศษ) ===== */
 function renderStore(){
   const blind=recall('stock_blind')==='1';
-  const items=D.items.filter(x=>storeRoom==='ทั้งหมด'||x.r===storeRoom);
-  const cnt=r=>D.items.filter(x=>r==='ทั้งหมด'||x.r===r).length;
+  const ALLF='ทุกใบ',inF=f=>x=>f===ALLF||x.o===f;
+  const items=D.items.filter(inF(storeForm)).filter(supOk);
+  const cnt=f=>D.items.filter(inF(f)).length;
   const mv=c=>bal(c).m||['',0,0,0];
   const sysCell=it=>{const b=bal(it.c),m=mv(it.c),fr=frontAll(it.c);
     return `<b>${esc(fp(b.s,it))}</b><span class="sub">${m[0]?'นับ '+dm(m[0]):'ยกมา'} ${esc(fp(m[1],it))}${m[2]?' + รับ '+esc(fp(m[2],it)):''}${m[3]?' − เบิก '+esc(fp(m[3],it)):''}</span>${fr?`<span class="sub">หน้างานมี ${esc(fp(fr,it))}</span>`:''}`};
@@ -507,15 +508,16 @@ function renderStore(){
     <td><div class="fp"><input inputmode="decimal" data-k="part" value="${esc(pa)}"><span>${esc(it.iu)}</span></div>${two(it)?`<span class="sub">1 ${esc(it.ru)} = ${fmt(it.f)} ${esc(it.iu)}</span>`:'<span class="sub">เศษ เช่น 0.5</span>'}</td>
     <td class="num tot"></td></tr>`};
   const cols=blind?5:6;
-  $('#main').innerHTML=`<div class="chips">${['แห้ง','แช่เย็น','แช่แข็ง','ทั้งหมด'].map(r=>`<button class="chip ${storeRoom===r?'on':''}" data-r="${r}"><span>${ROOMI[r]||'🗂'} ${r==='ทั้งหมด'?'ทุกห้อง':'ห้อง'+r}</span><b>${cnt(r)}</b></button>`).join('')}</div>
-    <div class="bar" style="--c:${ROOMC[storeRoom]||'var(--navy)'}"><span class="ttl">นับสต็อกหลังบ้าน · ${storeRoom==='ทั้งหมด'?'ทุกห้อง':'ห้อง'+storeRoom}</span>
+  $('#main').innerHTML=`<div class="chips">${D.forms.concat([ALLF]).map(f=>`<button class="chip ${storeForm===f?'on':''}" data-f="${f}"><span>${f===ALLF?'🗂 ทุกใบ':'ใบ'+f}</span><b>${cnt(f)}</b></button>`).join('')}</div>
+    <div class="bar"><span class="ttl">นับสต็อกหลังบ้าน · ${storeForm===ALLF?'ทุกใบ':esc(storeForm)}</span>${supSelect('ssup')}
       <input type="search" id="q" placeholder="🔍 ค้นหารหัสหรือชื่อ"><label style="font-size:14px;white-space:nowrap"><input type="checkbox" id="only"> เฉพาะที่กรอก</label>
       <label style="font-size:14px;white-space:nowrap"><input type="checkbox" id="blind" ${blind?'checked':''}> ซ่อนยอดระบบ (นับแบบไม่เห็นยอด)</label>
       <span id="sum" style="font-weight:700"></span><button class="btn" id="shortBtn">🔍 ของขาดรอตรวจ</button><button class="btn" id="lossBtn">📜 ประวัติของขาด</button></div>
     
     <table><thead><tr><th>#</th><th>รายการ</th>${blind?'':'<th>ระบบควรเหลือ<span class="sub">นับก่อน + รับ − เบิก</span></th>'}<th>นับเต็ม</th><th>นับเศษ</th><th>นับได้ · ส่วนต่าง</th></tr></thead>
-    <tbody id="tb">${groupRows(storeRoom==='ทั้งหมด'?sortRoom(items):items,x=>storeRoom==='ทั้งหมด'?x.r:x.o+' · '+x.g,storeRoom==='ทั้งหมด'?roomHead:catHead,row,cols)}</tbody></table>`;
-  $('#main').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{storeRoom=b.dataset.r;render()});
+    <tbody id="tb">${groupRows(items,x=>storeForm===ALLF?x.o+' · '+x.g:x.g,catHead,row,cols)}</tbody></table>`;
+  $('#main').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{storeForm=b.dataset.f;render()});
+  $('#ssup').onchange=e=>{supF=e.target.value;render(true)};
   $('#shortBtn').onclick=shortDlg;$('#lossBtn').onclick=()=>lossDlg();
   $('#tb').addEventListener('click',e=>{const b=e.target.closest('.trc');if(b)traceDlg(b.dataset.c,null)});
   $('#blind').onchange=e=>{store('stock_blind',e.target.checked?'1':'0');render(true)};
@@ -660,7 +662,7 @@ async function traceDlg(code,ts){
     $('#tr_ok').disabled=true;$('#tr_ok').textContent='กำลังบันทึก…';
     try{const r=await call('saveTrace',p);D.bal=r.bal;dash=null;front=null;
       toast(r.tk?`ออกใบเบิกย้อนหลัง TK ${r.tk} ให้${p.dept}แล้ว ✓`:'บันทึกสาเหตุแล้ว ✓');
-      if(p.reason==='นับผิด / ของวางผิดที่'){closeModal();view='store';storeRoom=it.r;render();return}
+      if(p.reason==='นับผิด / ของวางผิดที่'){closeModal();view='store';storeForm=it.o;render();return}
       traceDlg(code,ts)}
     catch(e){$('#tr_ok').disabled=false;$('#tr_ok').textContent='บันทึกสาเหตุ';if(!fail(e,()=>{}))toast('บันทึกไม่สำเร็จ: '+(e.message||e),1)}};
 }
@@ -767,7 +769,8 @@ async function histDlg(kind){
 
 /* ===== 5) รับเข้า ===== */
 function renderRecv(){
-  const items=sortRoom(D.items.slice());
+  const supAll=[...new Set([...(D.suppliers||[]),...D.items.map(x=>x.s).filter(Boolean)])].sort();
+  const items=sortRoom(D.items.filter(x=>!recvSup||!recvOnlySup||x.s===recvSup));
   const unit=it=>((draft.unit||{})[it.c])||it.ru;
   const row=(it,i)=>{const u=unit(it),qv=(draft.qty||{})[it.c]||'',pv=(draft.price||{})[it.c]||'',ord=D.lastPO&&D.lastPO.lines[it.c];
     return `<tr data-c="${esc(it.c)}" data-s="${esc(it.n+' '+it.c)}"><td class="nm">${esc(it.n)}<span class="cd">${esc(it.c)}${ord?` · <b style="color:var(--navy)">สั่ง ${fmt(ord)} ${esc(it.ou||it.ru)}</b>`:''}</span></td>
@@ -775,17 +778,20 @@ function renderRecv(){
       <td class="num">${esc(fp(bal(it.c).s+frontAll(it.c),it))}</td>
       <td><input inputmode="decimal" data-k="qty" value="${esc(qv)}"></td><td><input class="price" inputmode="decimal" data-k="price" value="${esc(pv)}" placeholder="${it.p!=null&&u===it.ru?money(it.p):''}"></td></tr>`};
   $('#main').innerHTML=`<div class="bar"><span class="ttl">รับสินค้าเข้าสต็อก</span>
-      <input class="txt" id="sup" list="supList" placeholder="Supplier (ไม่บังคับ)" style="max-width:220px"><datalist id="supList">${D.suppliers.map(s=>`<option value="${esc(s)}">`).join('')}</datalist>
+      <select id="sup" style="max-width:240px"><option value="">— Supplier (ไม่บังคับ) —</option>${supAll.concat(recvSup&&!supAll.includes(recvSup)?[recvSup]:[]).map(x=>`<option ${x===recvSup?'selected':''}>${esc(x)}</option>`).join('')}<option value="__new">+ เพิ่ม Supplier ใหม่…</option></select>
+      ${recvSup?`<label style="font-size:14px;white-space:nowrap"><input type="checkbox" id="onlySup" ${recvOnlySup?'checked':''}> เฉพาะสินค้าของ Supplier นี้</label>`:''}
       ${D.lastPO?`<button class="btn" id="fromPO">ดึงจากใบสั่ง ${esc(D.lastPO.no)} (${dmy(D.lastPO.date)})</button>`:''}
       <input type="search" id="q" placeholder="🔍 ค้นหา"><label style="font-size:14px;white-space:nowrap"><input type="checkbox" id="only"> เฉพาะที่กรอก</label>
       <button class="btn add" id="newItem">+ เพิ่มสินค้าใหม่</button></div>
     <p class="hint">จัดเข้าห้องตามหัวข้อ (แห้ง / แช่เย็น / แช่แข็ง) · รับเป็นหน่วยใหญ่ หรือเปลี่ยนเป็นหน่วยเศษได้ที่ช่องหน่วย · ราคาว่าง = ใช้ราคาในตั้งค่าสินค้า</p>
     <table><thead><tr><th>รายการ</th><th>หน่วย</th><th>คงเหลือตอนนี้</th><th>จำนวนรับ</th><th>ราคา/หน่วย</th></tr></thead>
-    <tbody id="tb">${groupRows(items,x=>x.r,roomHead,row,5)}</tbody></table>`;
+    <tbody id="tb">${items.length?groupRows(items,x=>x.r,roomHead,row,5):`<tr><td colspan="5" class="empty">ยังไม่มีสินค้าที่ตั้ง Supplier "${esc(recvSup)}" — เอาติ๊ก "เฉพาะสินค้าของ Supplier นี้" ออกเพื่อเห็นทุกรายการ (ตั้ง Supplier ให้สินค้าได้ที่ ✏️)</td></tr>`}</tbody></table>`;
   const tb=$('#tb');
   const upd=(tr,i)=>{if(i.dataset.k==='qty')i.classList.toggle('filled',valOk(i.value)&&Number(i.value)>0);foot()};
   wireTable(tb,upd);tb.querySelectorAll('input[data-k=qty]').forEach(i=>{if(i.value)i.classList.add('filled')});
   tb.addEventListener('click',e=>{const b=e.target.closest('.ued');if(b)unitDlg(itemBy(b.dataset.e))});
+  $('#sup').onchange=e=>{let v=e.target.value;if(v==='__new'){v=(prompt('ชื่อ Supplier ใหม่')||'').trim();if(!v){e.target.value=recvSup;return}addSup(v)}recvSup=v;render(true)};
+  if($('#onlySup'))$('#onlySup').onchange=e=>{recvOnlySup=e.target.checked;render(true)};
   $('#newItem').onclick=newItemDlg;
   tb.addEventListener('change',e=>{const s=e.target;if(!s.classList.contains('usel'))return;(draft.unit=draft.unit||{})[s.closest('tr').dataset.c]=s.value;render(true)});
   const f=()=>filterTable(tb,$('#q').value,$('#only').checked);$('#q').oninput=f;$('#only').onchange=f;
@@ -803,7 +809,7 @@ function renderRecv(){
       <div class="acts"><button class="btn" id="mNo">แก้ไข</button><button class="btn pri" id="mOk">ยืนยันบันทึก</button></div>`);
     $('#mNo').onclick=closeModal;
     $('#mOk').onclick=async()=>{$('#mOk').disabled=true;$('#mOk').textContent='กำลังบันทึก…';
-      try{const r=await call('saveReceive',{date,user,supplier:$('#sup').value.trim(),po:draft.po||'',lines:L});D.bal=r.bal;dash=null;draft={};closeModal();toast(`รับเข้าแล้ว ${r.n} รายการ ✓`);render()}
+      try{const r=await call('saveReceive',{date,user,supplier:recvSup,po:draft.po||'',lines:L});D.bal=r.bal;dash=null;draft={};closeModal();toast(`รับเข้าแล้ว ${r.n} รายการ ✓`);render()}
       catch(e){closeModal();if(!fail(e,save))toast('บันทึกไม่สำเร็จ: '+(e.message||e),1)}};
   }
 }
@@ -861,7 +867,7 @@ function newItemDlg(){
       <div><label>ห้องเก็บ</label><select id="nr">${D.rooms.map(r=>`<option>${r}</option>`).join('')}</select></div>
       <div><label>ใบสั่งซื้อ</label><select id="no">${D.forms.map(f=>`<option ${f==='ซื้อเอง'?'selected':''}>${f}</option>`).join('')}</select></div>
       <div><label>หมวด</label><input id="ng" list="glist" placeholder="เช่น ครัวร้อน"><datalist id="glist"></datalist></div>
-      <div><label>Supplier</label><input id="nsup" list="suplist" placeholder="เลือกหรือพิมพ์ชื่อใหม่"><datalist id="suplist">${(D.suppliers||[]).map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>
+      <div><label>Supplier</label><input id="nsup" list="suplist" value="${esc(recvSup)}" placeholder="เลือกหรือพิมพ์ชื่อใหม่"><datalist id="suplist">${(D.suppliers||[]).map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>
       <div class="full"><label>แผนกที่เบิกสินค้านี้ (ขึ้นในใบเบิก/ใบนับของแผนก)</label><div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:4px">${D.depts.map(d=>`<label style="font-size:15px;color:var(--ink)"><input type="checkbox" class="nd" value="${esc(d)}" style="width:auto"> ${esc(d)}</label>`).join('')}</div></div>
       <div class="full" id="nprev" style="font-weight:600;color:var(--navy)"></div>
       <datalist id="ulist3">${units.map(u=>`<option value="${esc(u)}">`).join('')}</datalist></div>
