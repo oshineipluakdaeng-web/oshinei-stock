@@ -183,7 +183,7 @@ function call(fn,arg){
     :fetch(url,{method:'POST',body:JSON.stringify({action:fn,pin:pin,payload:arg})});
   return req.catch(err=>{const e=new Error('เชื่อมต่อระบบไม่ได้ ('+err.message+')');e.net=true;throw e})
     .then(r=>r.text()).then(t=>{let j;try{j=JSON.parse(t)}catch(x){const e=new Error('ลิงก์ไม่ได้ตอบกลับเป็นข้อมูลระบบ (อาจเป็นหน้าล็อกอิน Google หรือลิงก์ผิด)');e.net=true;throw e}
-      if(j.ok)return j.data;const e=new Error(j.error==='PIN'?'PIN ไม่ถูกต้อง':j.error);e.pin=j.error==='PIN';throw e});
+      if(j.ok)return j.data;const e=new Error(j.error==='PIN'?'PIN ไม่ถูกต้อง':/^ไม่รู้จักคำสั่ง/.test(j.error||'')?'ระบบหลังบ้าน (Code.gs) ยังเป็นเวอร์ชันเก่า — วาง Code.gs ล่าสุดใน Apps Script แล้ว Deploy → Manage deployments → ✏️ → New version':j.error);e.pin=j.error==='PIN';throw e});
 }
 function toast(msg,err){const t=$('#toast');t.textContent=msg;t.className=err?'err':'';t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',err?5000:2600)}
 function loading(on,msg){const l=$('#load');l.textContent=msg||'กำลังโหลดข้อมูล…';l.style.display=on?'flex':'none'}
