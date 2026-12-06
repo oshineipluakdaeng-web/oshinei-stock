@@ -132,7 +132,7 @@ tr.r-low td{background:#fff5f5}tr.r-over td{background:#fffbea}
 </head>
 <body>
 <header>
-  <h1>📦 สต็อก โอชิเน ปลวกแดง <small style="font-size:11px;font-weight:400;opacity:.6">เว็บรุ่น 07/12 01:30</small></h1>
+  <h1>📦 สต็อก โอชิเน ปลวกแดง <small style="font-size:11px;font-weight:400;opacity:.6">เว็บรุ่น 07/12 01:40</small></h1>
   <nav id="nav">
     <button data-v="issue" class="on">ใบเบิก</button>
     <button data-v="front">นับหน้างาน</button>
@@ -160,7 +160,7 @@ const API_URL='https://script.google.com/macros/s/AKfycbyTzbA7r9tFj1Nv8_tghBQ3SN
 const COLORS=['var(--hk)','var(--ss)','var(--st)','var(--sv)'];
 const ROOMC={'แห้ง':'var(--dry)','แช่เย็น':'var(--chill)','แช่แข็ง':'var(--frz)'};
 const ROOMI={'แห้ง':'📦','แช่เย็น':'❄️','แช่แข็ง':'🧊'};
-let recvSup='',recvOnlySup=true,supF='',D=null,view='issue',sel=null,draft={},dash=null,dashFilter='all',front=null,frontMode='day',storeForm='ของแห้ง',orderForm='ของแห้ง',onlyNeed=false;
+let recvSup='',recvOnlySup=true,supF='',D=null,view='issue',sel=null,draft={},dash=null,dashFilter='all',front=null,frontMode='day',storeRoom='แห้ง',orderRoom='แห้ง',onlyNeed=false;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=n=>{if(n==null||n==='')return '';const v=Math.round(Number(n)*100)/100;return v.toLocaleString('th-TH',{maximumFractionDigits:2})};
@@ -249,6 +249,14 @@ function addSup(x){x=String(x||'').trim();if(x&&D.suppliers&&!D.suppliers.includ
 function supSelect(id){const L=[...new Set([...(D.suppliers||[]),...D.items.map(x=>x.s).filter(Boolean)])].sort();
   return `<select id="${id}" style="max-width:220px"><option value="">ทุก Supplier</option>${L.map(x=>`<option ${x===supF?'selected':''}>${esc(x)}</option>`).join('')}<option value="__none" ${supF==='__none'?'selected':''}>ยังไม่ระบุ Supplier</option></select>`}
 const supOk=it=>!supF||(supF==='__none'?!it.s:it.s===supF);
+// ห้องเก็บ → หมวด (ครัวร้อน … ยูนิฟอร์ม) → ลำดับเดิม
+const ALLR='ทั้งหมด',ROOMS3=['แห้ง','แช่เย็น','แช่แข็ง'];
+const roomLbl=r=>r===ALLR?'ทุกห้อง':'ห้อง'+r;
+function roomItems(room){const so=D.secs||[],ix=(a,v)=>{const i=a.indexOf(v);return i<0?99:i};
+  return D.items.map((x,i)=>[x,i]).filter(([x])=>room===ALLR||x.r===room)
+    .sort((a,b)=>(room===ALLR?ix(ROOMS3,a[0].r)-ix(ROOMS3,b[0].r):0)||ix(so,a[0].g)-ix(so,b[0].g)||a[1]-b[1]).map(x=>x[0])}
+const roomKey=room=>x=>room===ALLR?roomLbl(x.r)+' · '+x.g:x.g;
+function roomChips(cur,extra){return `<div class="chips">${ROOMS3.concat([ALLR]).map(r=>`<button class="chip ${cur===r?'on':''}" data-r="${r}"><span>${ROOMI[r]||'🗂'} ${roomLbl(r)}</span><b>${D.items.filter(x=>r===ALLR||x.r===r).length}${extra?extra(r):''}</b></button>`).join('')}</div>`}
 function sortItems(){if(!D||!D.items)return;const fo=D.forms||[],so=D.secs||[],ix=(a,v)=>{const i=a.indexOf(v);return i<0?99:i};
   D.items=D.items.map((x,i)=>[x,i]).sort((a,b)=>ix(fo,a[0].o)-ix(fo,b[0].o)||ix(so,a[0].g)-ix(so,b[0].g)||a[1]-b[1]).map(x=>x[0])}
 function initUI(){sortItems();
@@ -495,8 +503,7 @@ function weekTable(items,wk,today){
 /* ===== 3) นับคลังหลังบ้าน (2 หน่วย: เต็ม + เศษ) ===== */
 function renderStore(){
   const blind=recall('stock_blind')==='1';
-  const ALLF='ทุกใบ',inF=f=>x=>f===ALLF||x.o===f;
-  const items=D.items.filter(inF(storeForm)).filter(supOk);
+  const items=roomItems(storeRoom).filter(supOk);
   const cnt=f=>D.items.filter(inF(f)).length;
   const mv=c=>bal(c).m||['',0,0,0];
   const sysCell=it=>{const b=bal(it.c),m=mv(it.c),fr=frontAll(it.c);
@@ -508,15 +515,15 @@ function renderStore(){
     <td><div class="fp"><input inputmode="decimal" data-k="part" value="${esc(pa)}"><span>${esc(it.iu)}</span></div>${two(it)?`<span class="sub">1 ${esc(it.ru)} = ${fmt(it.f)} ${esc(it.iu)}</span>`:'<span class="sub">เศษ เช่น 0.5</span>'}</td>
     <td class="num tot"></td></tr>`};
   const cols=blind?5:6;
-  $('#main').innerHTML=`<div class="chips">${D.forms.concat([ALLF]).map(f=>`<button class="chip ${storeForm===f?'on':''}" data-f="${f}"><span>${f===ALLF?'🗂 ทุกใบ':'ใบ'+f}</span><b>${cnt(f)}</b></button>`).join('')}</div>
-    <div class="bar"><span class="ttl">นับสต็อกหลังบ้าน · ${storeForm===ALLF?'ทุกใบ':esc(storeForm)}</span>${supSelect('ssup')}
+  $('#main').innerHTML=`${roomChips(storeRoom)}
+    <div class="bar"><span class="ttl">นับสต็อกหลังบ้าน · ${roomLbl(storeRoom)}</span>${supSelect('ssup')}
       <input type="search" id="q" placeholder="🔍 ค้นหารหัสหรือชื่อ"><label style="font-size:14px;white-space:nowrap"><input type="checkbox" id="only"> เฉพาะที่กรอก</label>
       <label style="font-size:14px;white-space:nowrap"><input type="checkbox" id="blind" ${blind?'checked':''}> ซ่อนยอดระบบ (นับแบบไม่เห็นยอด)</label>
       <span id="sum" style="font-weight:700"></span><button class="btn" id="shortBtn">🔍 ของขาดรอตรวจ</button><button class="btn" id="lossBtn">📜 ประวัติของขาด</button></div>
     
     <table><thead><tr><th>#</th><th>รายการ</th>${blind?'':'<th>ระบบควรเหลือ<span class="sub">นับก่อน + รับ − เบิก</span></th>'}<th>นับเต็ม</th><th>นับเศษ</th><th>นับได้ · ส่วนต่าง</th></tr></thead>
-    <tbody id="tb">${groupRows(items,x=>storeForm===ALLF?x.o+' · '+x.g:x.g,catHead,row,cols)}</tbody></table>`;
-  $('#main').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{storeForm=b.dataset.f;render()});
+    <tbody id="tb">${groupRows(items,roomKey(storeRoom),catHead,row,cols)}</tbody></table>`;
+  $('#main').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{storeRoom=b.dataset.r;render()});
   $('#ssup').onchange=e=>{supF=e.target.value;render(true)};
   $('#shortBtn').onclick=shortDlg;$('#lossBtn').onclick=()=>lossDlg();
   $('#tb').addEventListener('click',e=>{const b=e.target.closest('.trc');if(b)traceDlg(b.dataset.c,null)});
@@ -662,7 +669,7 @@ async function traceDlg(code,ts){
     $('#tr_ok').disabled=true;$('#tr_ok').textContent='กำลังบันทึก…';
     try{const r=await call('saveTrace',p);D.bal=r.bal;dash=null;front=null;
       toast(r.tk?`ออกใบเบิกย้อนหลัง TK ${r.tk} ให้${p.dept}แล้ว ✓`:'บันทึกสาเหตุแล้ว ✓');
-      if(p.reason==='นับผิด / ของวางผิดที่'){closeModal();view='store';storeForm=it.o;render();return}
+      if(p.reason==='นับผิด / ของวางผิดที่'){closeModal();view='store';storeRoom=it.r;render();return}
       traceDlg(code,ts)}
     catch(e){$('#tr_ok').disabled=false;$('#tr_ok').textContent='บันทึกสาเหตุ';if(!fail(e,()=>{}))toast('บันทึกไม่สำเร็จ: '+(e.message||e),1)}};
 }
@@ -691,8 +698,8 @@ async function renderOrder(){
   if(!dash){$('#main').innerHTML='<div class="empty">กำลังคำนวณยอดคงเหลือ…</div>';
     dash=dashLocal()}
   const R=Object.fromEntries(dash.rows.map(r=>[r.c,r]));
-  const ALLF='ทุกใบ',inF=x=>orderForm===ALLF||x.o===orderForm;
-  const items=D.items.filter(x=>inF(x)&&R[x.c]);
+  const inF=x=>orderRoom===ALLR||x.r===orderRoom;
+  const items=roomItems(orderRoom).filter(x=>R[x.c]);
   const q=draft.oq||{};
   const val=c=>{const it=itemBy(c),v=q[c];return valOk(v)&&it.p!=null?Number(v)*it.p:0};
   const tot=()=>D.items.filter(inF).reduce((s,x)=>s+val(x.c),0);
@@ -705,15 +712,14 @@ async function renderOrder(){
       <td class="ord">${r.order?fmt(r.order):''}</td>
       <td><input inputmode="decimal" data-k="oq" value="${esc(v)}"><span class="sub">${esc(it.ou||it.ru)}</span></td><td class="num ov">${val(it.c)?money(val(it.c)):''}</td></tr>`};
   const shown=(onlyNeed?items.filter(x=>R[x.c].st==='low'||valOk(q[x.c])):items).filter(supOk);
-  $('#main').innerHTML=`<div class="chips">${D.forms.concat([ALLF]).map(f=>{const n=D.items.filter(x=>(f===ALLF||x.o===f)&&R[x.c]&&R[x.c].st==='low').length;
-      return `<button class="chip ${orderForm===f?'on':''}" data-f="${f}"><span>${f===ALLF?'🗂 ทุกใบ':'ใบ'+f}</span><b class="${n?'c-low':''}">${n} <small style="font-size:13px">ต้องสั่ง</small></b></button>`}).join('')}</div>
-    <div class="bar"><span class="ttl">ใบสั่งซื้อ · ${esc(orderForm)}</span>${supSelect('osup')}<input type="search" id="q" placeholder="🔍 ค้นหารหัสหรือชื่อ">
+  $('#main').innerHTML=`${roomChips(orderRoom,r=>{const n=D.items.filter(x=>(r===ALLR||x.r===r)&&R[x.c]&&R[x.c].st==='low').length;return ` <small style="font-size:13px" class="${n?'c-low':''}">· ${n} ต้องสั่ง</small>`})}
+    <div class="bar"><span class="ttl">ใบสั่งซื้อ · ${roomLbl(orderRoom)}</span>${supSelect('osup')}<input type="search" id="q" placeholder="🔍 ค้นหารหัสหรือชื่อ">
       <label style="font-size:14px;white-space:nowrap"><input type="checkbox" id="need" ${onlyNeed?'checked':''}> เฉพาะต้องสั่ง/ที่กรอก</label>
       <button class="btn" id="fill">ใส่ยอดแนะนำ</button><button class="btn" id="pr">🖨 พิมพ์ใบสั่ง</button><button class="btn" id="hist">ใบสั่งก่อนหน้า</button></div>
     <p class="hint">คงเหลือ = คลังหลังบ้าน + หน้างาน (เต็ม + เศษ) · ใช้/สัปดาห์ = เฉลี่ยเบิก 3 สัปดาห์ล่าสุด · แนะนำ = เติมถึง Max เมื่อคงเหลือ ≤ Min · ยอดที่กรอกจำไว้ในเครื่องจนกว่าจะบันทึก</p>
     <table><thead><tr><th>Code / รายการสินค้า</th><th>ราคา</th><th>หน่วย</th><th>คงเหลือล่าสุด</th><th>ใช้/สัปดาห์</th><th>Min / Max</th><th>แนะนำ</th><th>ยอดสั่ง</th><th>มูลค่า</th></tr></thead>
-    <tbody id="tb">${groupRows(shown,x=>orderForm===ALLF?x.o+' · '+x.g:x.g,catHead,row,9)}</tbody></table>`;
-  $('#main').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{orderForm=b.dataset.f;render()});
+    <tbody id="tb">${groupRows(shown,roomKey(orderRoom),catHead,row,9)}</tbody></table>`;
+  $('#main').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{orderRoom=b.dataset.r;render()});
   $('#need').onchange=e=>{onlyNeed=e.target.checked;render(true)};
   $('#osup').onchange=e=>{supF=e.target.value;render(true)};
   const tb=$('#tb');
@@ -721,21 +727,21 @@ async function renderOrder(){
   wireTable(tb,upd);tb.querySelectorAll('input[data-k]').forEach(i=>{if(i.value)i.classList.add('filled')});
   $('#q').oninput=()=>filterTable(tb,$('#q').value,false);
   $('#fill').onclick=()=>{let n=0;items.forEach(it=>{const r=R[it.c];if(r.order&&!valOk(q[it.c])){(draft.oq=draft.oq||{})[it.c]=String(r.order);n++}});saveOrderDraft();render(true);toast(n?`ใส่ยอดแนะนำ ${n} รายการ (แก้ได้)`:'ไม่มีรายการที่ต้องเติม')};
-  $('#pr').onclick=()=>printOrder(orderForm,null);
+  $('#pr').onclick=()=>printOrder(orderRoom,null);
   $('#hist').onclick=()=>histDlg('order');
   const lines=()=>Object.entries(draft.oq||{}).filter(([c,v])=>valOk(v)&&Number(v)>0&&itemBy(c)&&inF(itemBy(c))).map(([c,v])=>({code:c,qty:Number(v),total:R[c]?R[c].total:null,sug:R[c]?R[c].order:''}));
-  const foot=()=>{footer(lines().length,'บันทึกใบสั่งซื้อ',save,()=>{if(confirm('ล้างยอดสั่งของใบ'+orderForm+'?')){D.items.filter(inF).forEach(x=>{if(draft.oq)delete draft.oq[x.c]});saveOrderDraft();render(true)}});
+  const foot=()=>{footer(lines().length,'บันทึกใบสั่งซื้อ',save,()=>{if(confirm('ล้างยอดสั่งของ'+roomLbl(orderRoom)+'?')){D.items.filter(inF).forEach(x=>{if(draft.oq)delete draft.oq[x.c]});saveOrderDraft();render(true)}});
     $('#footCnt').textContent=lines().length?`สั่ง ${lines().length} รายการ · มูลค่ารวม ${money(tot())} บาท`:'ยังไม่ได้กรอกยอดสั่ง'};
   foot();
   function save(){
     const L=lines(),user=needUser(),date=$('#date').value;if(!user||!date)return;
-    modal(`<h3>ยืนยันใบสั่งซื้อ · ${esc(orderForm)}</h3><div>วันที่ ${dmy(date)} · ผู้สั่ง ${esc(user)} · ${L.length} รายการ · รวม <b>${money(tot())} บาท</b></div>
+    modal(`<h3>ยืนยันใบสั่งซื้อ · ${roomLbl(orderRoom)}</h3><div>วันที่ ${dmy(date)} · ผู้สั่ง ${esc(user)} · ${L.length} รายการ · รวม <b>${money(tot())} บาท</b></div>
       <div class="lst">${L.map(l=>{const it=itemBy(l.code);return `<div><span>${esc(it.n)}</span><b>${fmt(l.qty)} ${esc(it.ou||it.ru)}${it.p!=null?`<span class="sub">${money(l.qty*it.p)} บาท</span>`:''}</b></div>`}).join('')}</div>
       <div class="acts"><button class="btn" id="mNo">แก้ไข</button><button class="btn pri" id="mOk">ยืนยันบันทึก</button></div>`);
     $('#mNo').onclick=closeModal;
     $('#mOk').onclick=async()=>{$('#mOk').disabled=true;$('#mOk').textContent='กำลังบันทึก…';
       try{const r=await call('saveOrder',{date,user,lines:L});D.lastPO=r.lastPO;
-        const doc={no:r.po,date,user,form:orderForm,q:Object.fromEntries(L.map(l=>[l.code,l.qty]))};
+        const doc={no:r.po,date,user,form:orderRoom,q:Object.fromEntries(L.map(l=>[l.code,l.qty]))};
         L.forEach(l=>delete draft.oq[l.code]);saveOrderDraft();
         modal(`<h3>บันทึกใบสั่งซื้อแล้ว ✓</h3><div class="big-no">${esc(r.po)}</div><div style="text-align:center;color:var(--mut)">${r.n} รายการ · ตอนของมาส่ง ไปที่ "รับเข้า" → ดึงจากใบสั่งนี้ได้</div>
           <div class="acts" style="margin-top:14px"><button class="btn" id="pr2">🖨 พิมพ์ใบสั่ง</button><button class="btn pri" id="ok2">ตกลง</button></div>`);
@@ -743,15 +749,15 @@ async function renderOrder(){
       }catch(e){closeModal();if(!fail(e,save))toast('บันทึกไม่สำเร็จ: '+(e.message||e),1)}};
   }
 }
-function printOrder(form,doc){
+function printOrder(room,doc){
   const q=doc?doc.q:(draft.oq||{}),R=dash?Object.fromEntries(dash.rows.map(r=>[r.c,r])):{};
   const only=confirm('พิมพ์เฉพาะรายการที่มียอดสั่ง?\n(ยกเลิก = พิมพ์ทุกรายการแบบใบสั่งซื้อเดิม)');
-  const all=form==='ทุกใบ',items=D.items.filter(x=>(all||x.o===form)&&(!only||valOk(q[x.c])&&Number(q[x.c])>0));
+  const items=roomItems(room).filter(x=>!only||valOk(q[x.c])&&Number(q[x.c])>0),key=roomKey(room);
   let tot=0,html='',last=null;
-  items.forEach(it=>{const gk=all?it.o+' · '+it.g:it.g;if(gk!==last){html+=`<tr class="cat"><td colspan="8">${esc(gk)}</td></tr>`;last=gk}
+  items.forEach(it=>{const gk=key(it);if(gk!==last){html+=`<tr class="cat"><td colspan="8">${esc(gk)}</td></tr>`;last=gk}
     const v=valOk(q[it.c])&&Number(q[it.c])>0?Number(q[it.c]):'',m=v&&it.p!=null?v*it.p:'';if(m)tot+=m;
     html+=`<tr><td>${esc(it.c)}</td><td class="l">${esc(it.n)}</td><td>${it.p==null?'':money(it.p)}</td><td>${esc(it.ru)}</td><td>${R[it.c]?esc(R[it.c].txt):''}</td><td><b>${v===''?'':fmt(v)}</b></td><td>${esc(it.ou||it.ru)}</td><td>${m===''?'':money(m)}</td></tr>`});
-  printHTML(`<h2>แบบฟอร์มใบสั่งซื้อสินค้า สำหรับสาขาปลวกแดง — ${esc(form)}</h2>
+  printHTML(`<h2>แบบฟอร์มใบสั่งซื้อสินค้า สำหรับสาขาปลวกแดง — ${roomLbl(room)}</h2>
     <div class="ph"><span>${doc?'เลขที่ <b>'+esc(doc.no)+'</b>':'ร่างใบสั่ง (ยังไม่บันทึก)'}</span><span>วันที่ ${dmy(doc?doc.date:$('#date').value)}</span><span>ผู้สั่ง ${esc(doc?doc.user:$('#user').value)}</span><span>รอบส่งวันที่ ..............</span></div>
     <table><thead><tr><th>Code</th><th>รายการสินค้า / Product Description</th><th>ราคา</th><th>หน่วย</th><th>คงเหลือ</th><th>ยอดสั่ง</th><th>หน่วยสั่งซื้อ</th><th>มูลค่า</th></tr></thead><tbody>${html}</tbody>
     <tfoot><tr><td colspan="7" style="text-align:right"><b>มูลค่ารวม</b></td><td><b>${money(tot)}</b></td></tr></tfoot></table>`);
@@ -762,7 +768,7 @@ async function histDlg(kind){
     modal(`<h3>${kind==='order'?'ใบสั่งซื้อ':'ใบเบิก'}ก่อนหน้า (ล่าสุด 40 ใบ)</h3><div class="lst">${H.length?H.map((h,i)=>`<div><span><b>${esc(h.no)}</b><span class="sub">${dmy(h.date)} · ${h.lines.length} รายการ · ${esc(h.user)}</span></span><button class="btn" data-i="${i}">🖨 พิมพ์</button></div>`).join(''):'<div class="empty">ยังไม่มี</div>'}</div><div class="acts"><button class="btn" id="hc">ปิด</button></div>`);
     $('#hc').onclick=closeModal;
     $('#modal').querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>{const h=H[+b.dataset.i];
-      if(kind==='order'){const fs=[...new Set(h.lines.map(l=>(itemBy(l[0])||{}).o).filter(Boolean))];printOrder(fs.length===1?fs[0]:'ทุกใบ',{no:h.no,date:h.date,user:h.user,q:Object.fromEntries(h.lines.map(l=>[l[0],l[2]]))})}
+      if(kind==='order'){const fs=[...new Set(h.lines.map(l=>(itemBy(l[0])||{}).r).filter(Boolean))];printOrder(fs.length===1?fs[0]:ALLR,{no:h.no,date:h.date,user:h.user,q:Object.fromEntries(h.lines.map(l=>[l[0],l[2]]))})}
       else printIssue(h)});
   }catch(e){closeModal();if(!fail(e,()=>histDlg(kind)))toast(e.message||String(e),1)}
 }
