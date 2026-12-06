@@ -260,10 +260,11 @@ async function boot(){
 }
 let syncing=false;
 async function resync(force){
-  if(syncing||!D)return;if(!force&&($('#ov').classList.contains('show')||hasDraft()))return;
+  if(syncing||!D)return;if(!force&&$('#ov').classList.contains('show'))return;
   syncing=true;$('#sync').textContent='↻ …';
   try{const n=await call('getInit');D=n;dash=null;saveLocal();setSync();
-    if(!hasDraft()&&!$('#ov').classList.contains('show')){if(view==='front'&&sel)front=null;render(true)}else refreshVisible();
+    // ซิงค์อัตโนมัติ: อัปเดตข้อมูลเงียบ ๆ ไม่รีเฟรชหน้าจอระหว่างทำงาน (เห็นผลเมื่อเปลี่ยนหน้า/กด ↻)
+    if(force&&!hasDraft()&&!$('#ov').classList.contains('show')){if(view==='front'&&sel)front=null;render(true)}
     if(force)toast('อัปเดตข้อมูลล่าสุดแล้ว')}
   catch(e){setSync();if(force)toast('ซิงค์ไม่สำเร็จ: '+(e.message||e),1)}
   syncing=false;
@@ -600,11 +601,9 @@ async function traceDlg(code,ts){
     <table class="tt"><thead><tr><th>วันที่ เวลา</th><th>รายการ</th><th>จำนวน</th><th>คงเหลือในระบบ</th><th>ผู้บันทึก</th></tr></thead><tbody>${evRows||'<tr><td colspan="5" class="empty">ไม่มีรับ/เบิกในช่วงนี้</td></tr>'}</tbody></table>
     <div class="step">② ของที่ไปอยู่หน้างานแต่ละแผนก (จากใบนับหน้างาน)</div>
     <div class="hint">ถ้าแผนกนับ "เหลือ" ได้มากกว่า ยกมา + เข้า (ออกติดลบ) แปลว่ามีของเข้าแผนกโดยไม่มีใบเบิก</div>${frHTML}
-    <div class="step">③ จุดที่น่าสงสัย / สิ่งที่ควรตรวจ</div>
-    ${flags.map(x=>`<div class="flag">⚠ ${x}</div>`).join('')}${tips.map(x=>`<div class="tip">• ${x}</div>`).join('')}
     ${T.done.length?`<div class="step">บันทึกสาเหตุแล้ว</div><div class="lst">${T.done.map(d=>`<div><span>${esc(d[1])}${d[2]?' · '+esc(d[2]):''}${d[4]?' · ใบเบิกย้อนหลัง TK '+esc(d[4]):''}<span class="sub">${esc(d[5])} — ${esc(d[6])} ${dm(d[0])}</span></span><b>${f(d[3])}</b></div>`).join('')}</div>`:''}
     ${T.live?`<div class="tip" style="margin-top:10px">บันทึกยอดนับคลังก่อน แล้วจึงบันทึกสาเหตุได้ (กด "บันทึกยอดนับคลัง" ด้านล่าง)</div>`:left?`
-    <div class="step">④ บันทึกสาเหตุที่พบ</div>
+    <div class="step">③ บันทึกสาเหตุที่พบ</div>
     <div class="frm"><div class="full"><label>สาเหตุ</label><select id="tr_r">${T.reasons.map(r=>`<option>${esc(r)}</option>`).join('')}</select></div>
       <div><label>แผนก</label><select id="tr_d"><option value="">—</option>${T.depts.map(d=>`<option ${d===firstFlagDept?'selected':''}>${esc(d)}</option>`).join('')}</select></div>
       <div><label>จำนวนที่อธิบายได้ (${esc(it.iu)})</label><input id="tr_q" inputmode="decimal" value="${String(Math.round(anomalyQty(firstFlagDept)*1e4)/1e4)}"></div>
