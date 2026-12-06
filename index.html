@@ -240,20 +240,29 @@ window.addEventListener('resize',setHH);
 function setSync(){$('#sync').textContent='↻ '+(D&&D.at||'--:--')}
 
 /* ===== boot + ซิงค์อัตโนมัติ ===== */
+// เปิดเร็ว: แสดงข้อมูลชุดล่าสุดที่จำไว้ในเครื่องทันที แล้วดึงข้อมูลใหม่จากชีตตามมา
+function saveLocal(){try{localStorage.setItem('stock_init',JSON.stringify(D))}catch(e){}}
+function loadLocal(){try{const x=JSON.parse(localStorage.getItem('stock_init')||'null');return x&&x.v===4&&x.W&&x.items?x:null}catch(e){return null}}
+function initUI(){
+  if(!$('#date').value||$('#date').value===$('#date').dataset.auto){$('#date').value=D.today;$('#date').dataset.auto=D.today}
+  if(!$('#user').value)$('#user').value=recall('stock_user');
+  $('#staffList').innerHTML=D.staff.map(s=>`<option value="${esc(s)}">`).join('');
+}
 async function boot(){
+  const cached=D?null:loadLocal();
+  if(cached){D=cached;initUI();loading(false);render();$('#sync').textContent='↻ กำลังอัปเดต…'}
   try{
-    D=await call('getInit');
-    if(D.v!==4){loading(true,'ระบบหลังบ้าน (Code.gs) ยังไม่ใช่ v4 — วาง Code.gs ล่าสุด → Run setup → Deploy → Manage deployments → New version');return}
-    $('#date').value=D.today;$('#user').value=recall('stock_user');
-    $('#staffList').innerHTML=D.staff.map(s=>`<option value="${esc(s)}">`).join('');
-    setSync();loading(false);render();
-  }catch(e){if(fail(e,boot))return;loading(true,'โหลดข้อมูลไม่สำเร็จ: '+(e.message||e))}
+    const n=await call('getInit');
+    if(n.v!==4){loading(true,'ระบบหลังบ้าน (Code.gs) ยังไม่ใช่ v4 — วาง Code.gs ล่าสุด → Run setup → Deploy → Manage deployments → New version');return}
+    D=n;dash=null;saveLocal();initUI();setSync();loading(false);
+    if(!cached||(!hasDraft()&&!$('#ov').classList.contains('show'))){if(view==='front'&&sel)front=null;render(true)}
+  }catch(e){if(fail(e,boot))return;if(cached){setSync();toast('ดึงข้อมูลล่าสุดไม่สำเร็จ — แสดงข้อมูลที่จำไว้ในเครื่อง',1);return}loading(true,'โหลดข้อมูลไม่สำเร็จ: '+(e.message||e))}
 }
 let syncing=false;
 async function resync(force){
   if(syncing||!D)return;if(!force&&($('#ov').classList.contains('show')||hasDraft()))return;
   syncing=true;$('#sync').textContent='↻ …';
-  try{const n=await call('getInit');D=n;dash=null;setSync();
+  try{const n=await call('getInit');D=n;dash=null;saveLocal();setSync();
     if(!hasDraft()&&!$('#ov').classList.contains('show')){if(view==='front'&&sel)front=null;render(true)}else refreshVisible();
     if(force)toast('อัปเดตข้อมูลล่าสุดแล้ว')}
   catch(e){setSync();if(force)toast('ซิงค์ไม่สำเร็จ: '+(e.message||e),1)}
@@ -627,12 +636,29 @@ async function traceDlg(code,ts){
     catch(e){$('#tr_ok').disabled=false;$('#tr_ok').textContent='บันทึกสาเหตุ';if(!fail(e,()=>{}))toast('บันทึกไม่สำเร็จ: '+(e.message||e),1)}};
 }
 
+/* ===== Dashboard คำนวณในเครื่องจากข้อมูลชุดเดียวกับหน้าอื่น (ไม่ต้องโหลดเพิ่ม) ===== */
+function dashLocal(){
+  const W=D.W,validW=D.validW,nv=validW.filter(Boolean).length;
+  const rows=D.items.map(it=>{const b=bal(it.c),f=it.f;
+    const frontI=frontAll(it.c),totalI=b.s+frontI,total=totalI/f;
+    const u=(b.u||[0,0,0]).map(q=>Math.round(q/f*1e4)/1e4);
+    let avg=null,avgBase=false;
+    if(nv)avg=Math.round(u.reduce((s,q,i)=>s+(validW[i]?q:0),0)/nv*1e4)/1e4;else if(it.b!=null){avg=it.b;avgBase=true}
+    let max=it.mx,maxSim=false;
+    if(it.mn!=null&&max==null){max=Math.ceil(it.mn+Math.max(avg||0,it.mn*.5));maxSim=true}
+    let st='nomin',order=0;
+    if(it.mn!=null){if(total<=it.mn+1e-9){st='low';order=Math.max(0,Math.ceil(max-total-1e-9))}else if(max!=null&&total>max+1e-9)st='over';else st='ok'}
+    const r4=x=>Math.round(x*1e4)/1e4;
+    return {c:it.c,store:r4(b.s/f),front:r4(frontI/f),total:r4(total),totalI:r4(totalI),txt:fp(totalI,it),sc:b.sc,min:it.mn,max,maxSim,st,order,w:u,avg,avgBase}});
+  return {today:D.today,W,validW,rows};
+}
+
 /* ===== 4) สั่งซื้อ (ใบสั่งซื้อรูปแบบเดิม + ยอดนับล่าสุด + ยอดแนะนำ) ===== */
 function loadOrderDraft(){try{return JSON.parse(recall('stock_order_draft')||'{}')}catch(e){return {}}}
 function saveOrderDraft(){store('stock_order_draft',JSON.stringify(draft))}
 async function renderOrder(){
   if(!dash){$('#main').innerHTML='<div class="empty">กำลังคำนวณยอดคงเหลือ…</div>';
-    try{dash=await call('getDashboard')}catch(e){if(!fail(e,renderOrder))$('#main').innerHTML='<div class="empty">โหลดไม่สำเร็จ: '+esc(e.message||e)+'</div>';return}}
+    dash=dashLocal()}
   const R=Object.fromEntries(dash.rows.map(r=>[r.c,r]));
   const items=D.items.filter(x=>x.o===orderForm&&R[x.c]);
   const q=draft.oq||{};
@@ -784,7 +810,7 @@ function unitDlg(it){
 /* ===== 6) Dashboard ===== */
 async function renderDash(force){
   if(!dash||force){$('#main').innerHTML='<div class="empty">กำลังคำนวณ…</div>';
-    try{dash=await call('getDashboard')}catch(e){if(!fail(e,()=>renderDash(true)))$('#main').innerHTML='<div class="empty">โหลดไม่สำเร็จ: '+esc(e.message||e)+'</div>';return}}
+    dash=dashLocal()}
   const R=dash.rows.map(r=>({...r,it:itemBy(r.c)})).filter(r=>r.it);
   const cnt={all:R.length,low:0,over:0,ok:0,nomin:0};R.forEach(r=>cnt[r.st]++);
   const chip=(k,l,cls)=>`<button class="chip ${dashFilter===k?'on':''}" data-f="${k}"><span class="${cls}">${l}</span><b class="${cls}">${cnt[k]}</b></button>`;
