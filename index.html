@@ -121,6 +121,7 @@ tr.r-low td{background:#fff5f5}tr.r-over td{background:#fffbea}
   #print table{width:100%;border-collapse:collapse}
   #print th,#print td{border:1px solid #888;padding:3px 5px;font-size:11.5px;position:static;background:#fff;color:#000}
   #print th{background:#eee}
+  #print .sub{display:block;font-size:10.5px;color:#555}
   #print h2{margin:0 0 4px;font-size:16px;text-align:center}
   #print .ph{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:6px;font-size:12px}
   #print tr.cat td{background:#f2f2f2;font-weight:700;text-align:left}
@@ -503,12 +504,12 @@ function renderStore(){
     <div class="bar" style="--c:${ROOMC[storeRoom]||'var(--navy)'}"><span class="ttl">นับสต็อกหลังบ้าน · ${storeRoom==='ทั้งหมด'?'ทุกห้อง':'ห้อง'+storeRoom}</span>
       <input type="search" id="q" placeholder="🔍 ค้นหารหัสหรือชื่อ"><label style="font-size:14px;white-space:nowrap"><input type="checkbox" id="only"> เฉพาะที่กรอก</label>
       <label style="font-size:14px;white-space:nowrap"><input type="checkbox" id="blind" ${blind?'checked':''}> ซ่อนยอดระบบ (นับแบบไม่เห็นยอด)</label>
-      <span id="sum" style="font-weight:700"></span><button class="btn" id="shortBtn">🔍 ของขาดรอตรวจ</button></div>
+      <span id="sum" style="font-weight:700"></span><button class="btn" id="shortBtn">🔍 ของขาดรอตรวจ</button><button class="btn" id="lossBtn">📜 ประวัติของขาด</button></div>
     <p class="hint">นับ 2 หน่วย: <b>เต็ม</b> (ยังไม่แกะ) + <b>เศษ</b> (แกะแล้ว) · <b>ระบบควรเหลือ</b> = นับครั้งก่อน + รับเข้า − เบิกตามใบเบิก (ซิงค์กับใบเบิก/รับเข้า) · <b class="neg">ขาด</b> = ของออกจากคลังมากกว่าที่มีใบเบิก → ตรวจ: ลืมเขียนใบเบิก / ของเสีย / ของหาย / นับผิด · ช่องว่างทั้งคู่ = ไม่บันทึก</p>
     <table><thead><tr><th>#</th><th>รายการ</th>${blind?'':'<th>ระบบควรเหลือ<span class="sub">นับก่อน + รับ − เบิก</span></th>'}<th>นับเต็ม</th><th>นับเศษ</th><th>นับได้ · ส่วนต่าง</th></tr></thead>
     <tbody id="tb">${groupRows(storeRoom==='ทั้งหมด'?sortRoom(items):items,x=>storeRoom==='ทั้งหมด'?x.r:x.o+' · '+x.g,storeRoom==='ทั้งหมด'?roomHead:catHead,row,cols)}</tbody></table>`;
   $('#main').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{storeRoom=b.dataset.r;render()});
-  $('#shortBtn').onclick=shortDlg;
+  $('#shortBtn').onclick=shortDlg;$('#lossBtn').onclick=()=>lossDlg();
   $('#tb').addEventListener('click',e=>{const b=e.target.closest('.trc');if(b)traceDlg(b.dataset.c,null)});
   $('#blind').onchange=e=>{store('stock_blind',e.target.checked?'1':'0');render(true)};
   const tb=$('#tb');
@@ -547,6 +548,29 @@ function renderStore(){
         $('#modal').querySelectorAll('.trs').forEach(b=>b.onclick=()=>{render();traceDlg(b.dataset.c,r.ts)});
       }catch(e){closeModal();if(!fail(e,save))toast('บันทึกไม่สำเร็จ: '+(e.message||e),1)}};
   }
+}
+
+/* ===== ประวัติของขาด: ดูย้อนหลัง + พิมพ์ ===== */
+async function lossDlg(from,to){
+  const t=D.today;from=from||t.slice(0,8)+'01';to=to||t;
+  modal('<div class="empty">กำลังโหลด…</div>',true);
+  let R;try{R=await call('getLossReport',{from,to})}catch(e){closeModal();if(!fail(e,()=>lossDlg(from,to)))toast(e.message||String(e),1);return}
+  const tot=R.rows.reduce((s,r)=>s+(r.val||0),0),totLeft=R.rows.reduce((s,r)=>s+(r.leftVal||0),0);
+  const byReason={};R.rows.forEach(r=>r.causes.forEach(c=>{if(c[3]!=null)byReason[c[0]]=(byReason[c[0]]||0)+c[3]}));
+  const table=()=>`<table class="tt"><thead><tr><th>วันที่นับ</th><th>สินค้า</th><th>ขาด</th><th>มูลค่า</th><th>สาเหตุที่บันทึก</th><th>ยังไม่ทราบสาเหตุ</th></tr></thead><tbody>
+    ${R.rows.length?R.rows.map(r=>`<tr><td>${dmy(r.date)}</td><td class="l">${esc(r.n)}<span class="sub">${esc(r.c)} · นับโดย ${esc(r.user)}</span></td><td class="neg">${esc(r.shortTxt)}</td><td>${r.val==null?'':money(r.val)}</td>
+      <td class="l">${r.causes.map(c=>`<div>• ${esc(c[0])}${c[1]?' ('+esc(c[1])+')':''} ${esc(c[2])}${c[4]?' · ใบเบิกย้อนหลัง TK '+esc(c[4]):''}${c[5]?'<span class="sub">'+esc(c[5])+' — '+esc(c[6])+'</span>':'<span class="sub">ตรวจโดย '+esc(c[6])+'</span>'}</div>`).join('')||'<span class="sub">—</span>'}</td>
+      <td class="${r.left?'neg':''}">${r.left?esc(r.leftTxt)+(r.leftVal!=null?'<span class="sub">'+money(r.leftVal)+' ฿</span>':''):'✓'}</td></tr>`).join(''):'<tr><td colspan="6" class="empty">ไม่มีของขาดในช่วงนี้</td></tr>'}</tbody></table>`;
+  const summary=`<div>ทั้งหมด ${R.rows.length} รายการ · มูลค่าขาด <b class="neg">${money(tot)} บาท</b> · ยังไม่ทราบสาเหตุ <b class="${totLeft?'neg':''}">${money(totLeft)} บาท</b></div>
+    ${Object.keys(byReason).length?`<div class="sub" style="font-size:13px">แยกตามสาเหตุ: ${Object.entries(byReason).map(([k,v])=>esc(k)+' '+money(v)+' ฿').join(' · ')}</div>`:''}`;
+  modal(`<h3>📜 ประวัติของขาด (จากการนับคลัง)</h3>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px">ตั้งแต่ <input type="date" id="lf" value="${from}" class="q" style="width:auto"> ถึง <input type="date" id="lt" value="${to}" class="q" style="width:auto"><button class="btn" id="lgo">ดู</button></div>
+    ${summary}${table()}
+    <div class="hint">ข้อมูลเก็บในชีต: แท็บ "นับคลัง" (ส่วนต่างทุกครั้งที่นับ) และแท็บ "ตรวจสอบของขาด" (สาเหตุที่บันทึก)</div>
+    <div class="acts"><button class="btn" id="lx">ปิด</button><button class="btn pri" id="lpr">🖨 พิมพ์</button></div>`,true);
+  $('#lx').onclick=closeModal;$('#lgo').onclick=()=>lossDlg($('#lf').value,$('#lt').value);
+  $('#lpr').onclick=()=>printHTML(`<h2>รายงานของขาดจากการนับคลัง — โอชิเน ปลวกแดง</h2><div class="ph"><span>ช่วงวันที่ ${dmy(R.from)} – ${dmy(R.to)}</span><span>พิมพ์ ${dmy(D.today)}</span></div>${summary}${table()}
+    <div class="sign"><div>ผู้ตรวจสอบ ........................</div><div>ผู้จัดการ ........................</div></div>`);
 }
 
 /* ===== ตรวจสอบของขาด: หายไปได้ยังไง จากตรงไหน ===== */
