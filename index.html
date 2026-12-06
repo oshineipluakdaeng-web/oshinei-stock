@@ -470,27 +470,44 @@ function weekTable(items,wk,today){
 
 /* ===== 3) นับคลังหลังบ้าน (2 หน่วย: เต็ม + เศษ) ===== */
 function renderStore(){
+  const blind=recall('stock_blind')==='1';
   const items=D.items.filter(x=>storeRoom==='ทั้งหมด'||x.r===storeRoom);
   const cnt=r=>D.items.filter(x=>r==='ทั้งหมด'||x.r===r).length;
+  const mv=c=>bal(c).m||['',0,0,0];
+  const sysCell=it=>{const b=bal(it.c),m=mv(it.c),fr=frontAll(it.c);
+    return `<b>${esc(fp(b.s,it))}</b><span class="sub">${m[0]?'นับ '+dm(m[0]):'ยกมา'} ${esc(fp(m[1],it))}${m[2]?' + รับ '+esc(fp(m[2],it)):''}${m[3]?' − เบิก '+esc(fp(m[3],it)):''}</span>${fr?`<span class="sub">หน้างานมี ${esc(fp(fr,it))}</span>`:''}`};
   const row=(it,i)=>{const fu=(draft.full||{})[it.c]||'',pa=(draft.part||{})[it.c]||'';
-    return `<tr data-c="${esc(it.c)}" data-s="${esc(it.n+' '+it.c)}"><td class="no">${i}</td><td class="nm">${esc(it.n)}<span class="cd">${esc(it.c)}${it.sc?'':''}</span></td>
+    return `<tr data-c="${esc(it.c)}" data-s="${esc(it.n+' '+it.c)}"><td class="no">${i}</td><td class="nm">${esc(it.n)}<span class="cd">${esc(it.c)}</span></td>
+    ${blind?'':`<td class="num">${sysCell(it)}</td>`}
     <td><div class="fp"><input inputmode="decimal" data-k="full" value="${esc(fu)}"><span>${esc(it.ru)}</span></div></td>
     <td>${two(it)?`<div class="fp"><input inputmode="decimal" data-k="part" value="${esc(pa)}"><span>${esc(it.iu)}</span></div><span class="sub">1 ${esc(it.ru)} = ${fmt(it.f)} ${esc(it.iu)}</span>`:'<span class="sub">—</span>'}</td>
-    <td class="num tot"></td><td class="sub">${bal(it.c).sc?dm(bal(it.c).sc):'–'}</td></tr>`};
+    <td class="num tot"></td></tr>`};
+  const cols=blind?5:6;
   $('#main').innerHTML=`<div class="chips">${['แห้ง','แช่เย็น','แช่แข็ง','ทั้งหมด'].map(r=>`<button class="chip ${storeRoom===r?'on':''}" data-r="${r}"><span>${ROOMI[r]||'🗂'} ${r==='ทั้งหมด'?'ทุกห้อง':'ห้อง'+r}</span><b>${cnt(r)}</b></button>`).join('')}</div>
     <div class="bar" style="--c:${ROOMC[storeRoom]||'var(--navy)'}"><span class="ttl">นับสต็อกหลังบ้าน · ${storeRoom==='ทั้งหมด'?'ทุกห้อง':'ห้อง'+storeRoom}</span>
-      <input type="search" id="q" placeholder="🔍 ค้นหารหัสหรือชื่อ"><label style="font-size:14px;white-space:nowrap"><input type="checkbox" id="only"> เฉพาะที่กรอก</label></div>
-    <p class="hint">นับ 2 หน่วย: <b>เต็ม</b> (ยังไม่แกะ) + <b>เศษ</b> (แกะแล้ว) เช่น 2 Box + 3 ขวด · ช่องว่างทั้งคู่ = ไม่บันทึก · นับได้ 0 ให้ใส่ 0 · ระบบไม่แสดงยอดในเครื่องเพื่อให้นับตามจริง แล้วสรุปส่วนต่างให้หลังบันทึก</p>
-    <table><thead><tr><th>#</th><th>รายการ</th><th>นับเต็ม</th><th>นับเศษ</th><th>รวม</th><th>นับล่าสุด</th></tr></thead>
-    <tbody id="tb">${groupRows(storeRoom==='ทั้งหมด'?sortRoom(items):items,x=>storeRoom==='ทั้งหมด'?x.r:x.o+' · '+x.g,storeRoom==='ทั้งหมด'?roomHead:catHead,row,6)}</tbody></table>`;
+      <input type="search" id="q" placeholder="🔍 ค้นหารหัสหรือชื่อ"><label style="font-size:14px;white-space:nowrap"><input type="checkbox" id="only"> เฉพาะที่กรอก</label>
+      <label style="font-size:14px;white-space:nowrap"><input type="checkbox" id="blind" ${blind?'checked':''}> ซ่อนยอดระบบ (นับแบบไม่เห็นยอด)</label>
+      <span id="sum" style="font-weight:700"></span></div>
+    <p class="hint">นับ 2 หน่วย: <b>เต็ม</b> (ยังไม่แกะ) + <b>เศษ</b> (แกะแล้ว) · <b>ระบบควรเหลือ</b> = นับครั้งก่อน + รับเข้า − เบิกตามใบเบิก (ซิงค์กับใบเบิก/รับเข้า) · <b class="neg">ขาด</b> = ของออกจากคลังมากกว่าที่มีใบเบิก → ตรวจ: ลืมเขียนใบเบิก / ของเสีย / ของหาย / นับผิด · ช่องว่างทั้งคู่ = ไม่บันทึก</p>
+    <table><thead><tr><th>#</th><th>รายการ</th>${blind?'':'<th>ระบบควรเหลือ<span class="sub">นับก่อน + รับ − เบิก</span></th>'}<th>นับเต็ม</th><th>นับเศษ</th><th>นับได้ · ส่วนต่าง</th></tr></thead>
+    <tbody id="tb">${groupRows(storeRoom==='ทั้งหมด'?sortRoom(items):items,x=>storeRoom==='ทั้งหมด'?x.r:x.o+' · '+x.g,storeRoom==='ทั้งหมด'?roomHead:catHead,row,cols)}</tbody></table>`;
   $('#main').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{storeRoom=b.dataset.r;render()});
+  $('#blind').onchange=e=>{store('stock_blind',e.target.checked?'1':'0');render(true)};
   const tb=$('#tb');
   const tot=c=>{const it=itemBy(c),fu=(draft.full||{})[c],pa=(draft.part||{})[c];if(!valOk(fu)&&!valOk(pa))return null;return (valOk(fu)?Number(fu):0)*it.f+(valOk(pa)?Number(pa):0)};
-  const upd=(tr)=>{const t=tot(tr.dataset.c);tr.querySelectorAll('input[data-k]').forEach(i=>i.classList.toggle('filled',t!=null));
-    tr.querySelector('.tot').textContent=t==null?'':fp(t,itemBy(tr.dataset.c));foot()};
+  const diffOf=c=>{const t=tot(c);return t==null?null:Math.round((t-bal(c).s)*10000)/10000};
+  const upd=(tr)=>{const c=tr.dataset.c,it=itemBy(c),t=tot(c),d=diffOf(c);tr.querySelectorAll('input[data-k]').forEach(i=>i.classList.toggle('filled',t!=null));
+    const td=tr.querySelector('.tot');
+    if(t==null)td.innerHTML='';
+    else if(blind)td.innerHTML=`<b>${esc(fp(t,it))}</b>`;
+    else td.innerHTML=`<b>${esc(fp(t,it))}</b><span class="sub ${d<0?'neg':''}" style="font-size:13px;font-weight:700;${d===0?'color:var(--grn)':''}">${d===0?'✓ ตรงกับระบบ':(d<0?'ขาด ':'เกิน +')+esc(fp(Math.abs(d),it))+(it.p!=null?` (${money(d*it.p/it.f)} ฿)`:'')}</span>`;
+    tr.style.background=(!blind&&d<0)?'#fff5f5':'';foot()};
   const lines=()=>[...new Set([...Object.keys(draft.full||{}),...Object.keys(draft.part||{})])].filter(c=>itemBy(c)&&tot(c)!=null)
     .map(c=>({code:c,full:valOk((draft.full||{})[c])?Number(draft.full[c]):'',part:valOk((draft.part||{})[c])?Number(draft.part[c]):''}));
-  const foot=()=>footer(lines().length,'บันทึกยอดนับคลัง',save);
+  const foot=()=>{footer(lines().length,'บันทึกยอดนับคลัง',save);
+    if(blind){$('#sum').textContent='';return}
+    let n=0,v=0;lines().forEach(l=>{const d=diffOf(l.code),it=itemBy(l.code);if(d<0){n++;if(it.p!=null)v+=d*it.p/it.f}});
+    $('#sum').innerHTML=n?`<span class="neg">⚠ ขาด ${n} รายการ · ${money(v)} บาท</span>`:(lines().length?'<span style="color:var(--grn)">ยังไม่พบของขาด</span>':'')};
   wireTable(tb,upd);tb.querySelectorAll('tr[data-c]').forEach(tr=>{if(tot(tr.dataset.c)!=null)upd(tr)});
   const f=()=>filterTable(tb,$('#q').value,$('#only').checked);$('#q').oninput=f;$('#only').onchange=f;
   foot();
@@ -502,11 +519,11 @@ function renderStore(){
     $('#mNo').onclick=closeModal;
     $('#mOk').onclick=async()=>{$('#mOk').disabled=true;$('#mOk').textContent='กำลังบันทึก…';
       try{const r=await call('saveStoreCount',{date,user,lines:L});D.bal=r.bal;dash=null;draft={};
-        const tv=r.diffs.reduce((s,x)=>s+(x.val||0),0);
+        const loss=r.diffs.filter(x=>x.diff<0),tv=loss.reduce((s,x)=>s+(x.val||0),0);
         modal(`<h3>บันทึกยอดนับคลังแล้ว ✓ (${r.n} รายการ)</h3>
-          ${r.diffs.length?`<div>ยอดนับต่างจากระบบ ${r.diffs.length} รายการ · มูลค่าสุทธิ <b class="${tv<0?'neg':''}">${money(tv)} บาท</b></div>
-          <div class="lst">${r.diffs.sort((a,b)=>(a.val||0)-(b.val||0)).map(x=>`<div><span>${esc(x.n)}</span><span><b class="${x.diff<0?'neg':''}">${x.diff>0?'+':''}${esc(x.txt)}</b>${x.val!=null?`<span class="sub">${money(x.val)} บาท</span>`:''}</span></div>`).join('')}</div>
-          <div class="hint">ขาด (−) = ของหายจากระบบ เช่น ลืมบันทึกเบิก ของเสีย หรือนับผิด · ยอดคลังถูกตั้งตามที่นับแล้ว</div>`:'<div style="color:var(--grn);font-weight:600">ตรงกับระบบทุกรายการ 👍</div>'}
+          ${r.diffs.length?`<div>ต่างจากระบบ ${r.diffs.length} รายการ${loss.length?` · <b class="neg">ขาด ${loss.length} รายการ ${money(tv)} บาท</b>`:''}</div>
+          <div class="lst">${r.diffs.sort((a,b)=>(a.val||0)-(b.val||0)).map(x=>`<div><span>${esc(x.n)}<span class="sub">${x.m[0]?'นับ '+dm(x.m[0]):'ยกมา'} ${esc(x.m[1])}${x.m[2]?' + รับ '+esc(x.m[2]):''}${x.m[3]?' − เบิก '+esc(x.m[3]):''} = ควรเหลือ ${esc(x.m[4])} · นับได้ ${esc(x.m[5])}</span></span><span style="text-align:right"><b class="${x.diff<0?'neg':''}">${x.diff<0?'ขาด ':'เกิน +'}${esc(x.txt.replace('−',''))}</b>${x.val!=null?`<span class="sub">${money(x.val)} บาท</span>`:''}</span></div>`).join('')}</div>
+          <div class="hint">ขาด = ของออกจากคลังมากกว่าที่มีใบเบิก (ลืมเขียนใบเบิก / ของเสีย / ของหาย / นับผิด) · ยอดคลังถูกตั้งตามที่นับแล้ว · ประวัติอยู่ในแท็บ "นับคลัง"</div>`:'<div style="color:var(--grn);font-weight:600">ตรงกับระบบทุกรายการ 👍</div>'}
           <div class="acts"><button class="btn pri" id="mOk2">ตกลง</button></div>`);
         $('#mOk2').onclick=()=>{closeModal();render()};
       }catch(e){closeModal();if(!fail(e,save))toast('บันทึกไม่สำเร็จ: '+(e.message||e),1)}};
