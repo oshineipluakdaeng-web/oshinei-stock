@@ -57,6 +57,8 @@ td input.filled{border-color:var(--grn);background:var(--grnbg)}
 td input.warn{border-color:var(--yel);background:var(--yelbg)}
 td input.price{width:90px;font-size:15px;background:#fff}
 .u1{display:inline-block;padding:4px 8px;background:#f1f3f5;border-radius:8px;font-weight:600;font-size:14px}
+.ued{border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 7px;cursor:pointer;font-size:13px}
+.ued:hover{background:#eef1f6}
 .usel{font:inherit;font-size:14px;padding:6px;border:1px solid #cfd4dc;border-radius:8px;background:#fff;max-width:130px}
 .fp{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap}
 .fp span{font-size:13px;color:var(--mut);min-width:34px;text-align:left}
@@ -598,7 +600,7 @@ function renderRecv(){
   const unit=it=>((draft.unit||{})[it.c])||it.ru;
   const row=(it,i)=>{const u=unit(it),qv=(draft.qty||{})[it.c]||'',pv=(draft.price||{})[it.c]||'',ord=D.lastPO&&D.lastPO.lines[it.c];
     return `<tr data-c="${esc(it.c)}" data-s="${esc(it.n+' '+it.c)}"><td class="nm">${esc(it.n)}<span class="cd">${esc(it.c)}${ord?` · <b style="color:var(--navy)">สั่ง ${fmt(ord)} ${esc(it.ou||it.ru)}</b>`:''}</span></td>
-      <td>${two(it)?`<select class="usel"><option value="${esc(it.ru)}"${u===it.ru?' selected':''}>${esc(it.ru)} (=${fmt(it.f)} ${esc(it.iu)})</option><option value="${esc(it.iu)}"${u===it.iu?' selected':''}>${esc(it.iu)}</option></select>`:`<span class="u1">${esc(it.ru)}</span>`}</td>
+      <td><div class="fp">${two(it)?`<select class="usel"><option value="${esc(it.ru)}"${u===it.ru?' selected':''}>${esc(it.ru)} (=${fmt(it.f)} ${esc(it.iu)})</option><option value="${esc(it.iu)}"${u===it.iu?' selected':''}>${esc(it.iu)}</option></select>`:`<span class="u1">${esc(it.ru)}</span>`}<button class="ued" data-e="${esc(it.c)}" title="แก้/เพิ่มหน่วย">✏️</button></div></td>
       <td class="num">${esc(fp(bal(it.c).s+frontAll(it.c),it))}</td>
       <td><input inputmode="decimal" data-k="qty" value="${esc(qv)}"></td><td><input class="price" inputmode="decimal" data-k="price" value="${esc(pv)}" placeholder="${it.p!=null&&u===it.ru?money(it.p):''}"></td></tr>`};
   $('#main').innerHTML=`<div class="bar"><span class="ttl">รับสินค้าเข้าสต็อก</span>
@@ -611,6 +613,7 @@ function renderRecv(){
   const tb=$('#tb');
   const upd=(tr,i)=>{if(i.dataset.k==='qty')i.classList.toggle('filled',valOk(i.value)&&Number(i.value)>0);foot()};
   wireTable(tb,upd);tb.querySelectorAll('input[data-k=qty]').forEach(i=>{if(i.value)i.classList.add('filled')});
+  tb.addEventListener('click',e=>{const b=e.target.closest('.ued');if(b)unitDlg(itemBy(b.dataset.e))});
   tb.addEventListener('change',e=>{const s=e.target;if(!s.classList.contains('usel'))return;(draft.unit=draft.unit||{})[s.closest('tr').dataset.c]=s.value;render(true)});
   const f=()=>filterTable(tb,$('#q').value,$('#only').checked);$('#q').oninput=f;$('#only').onchange=f;
   if($('#fromPO'))$('#fromPO').onclick=()=>{draft.qty=draft.qty||{};let n=0;Object.entries(D.lastPO.lines).forEach(([c,v])=>{if(itemBy(c)){draft.qty[c]=String(v);n++}});
@@ -630,6 +633,38 @@ function renderRecv(){
       try{const r=await call('saveReceive',{date,user,supplier:$('#sup').value.trim(),po:draft.po||'',lines:L});D.bal=r.bal;dash=null;draft={};closeModal();toast(`รับเข้าแล้ว ${r.n} รายการ ✓`);render()}
       catch(e){closeModal();if(!fail(e,save))toast('บันทึกไม่สำเร็จ: '+(e.message||e),1)}};
   }
+}
+
+/* ===== แก้/เพิ่มหน่วยของสินค้า → บันทึกลงแท็บตั้งค่าสินค้าอัตโนมัติ ===== */
+function unitDlg(it){
+  const units=[...new Set((D.units||[]).concat(D.items.flatMap(x=>[x.ru,x.iu])))].filter(Boolean);
+  modal(`<h3>✏️ หน่วยของสินค้า</h3><div style="margin-bottom:10px"><b>${esc(it.n)}</b><span class="sub">${esc(it.c)} · บันทึกลงแท็บ "ตั้งค่าสินค้า" ให้อัตโนมัติ · พิมพ์ชื่อหน่วยใหม่ได้เลย</span></div>
+    <div class="frm"><div><label>หน่วยใหญ่ (สั่ง / รับ / นับเต็ม)</label><input id="uru" list="ulist2" value="${esc(it.ru)}"></div>
+      <div><label>หน่วยเศษ (เบิก / นับหน้างาน)</label><input id="uiu" list="ulist2" value="${esc(it.iu)}"></div>
+      <div><label>1 หน่วยใหญ่ = กี่หน่วยเศษ</label><input id="uf" inputmode="decimal" value="${esc(it.f)}"></div>
+      <div><label>ราคา / หน่วยใหญ่ (บาท)</label><input id="up" inputmode="decimal" value="${it.p==null?'':esc(it.p)}"></div>
+      <div class="full"><label>หน่วยสั่งซื้อ (ใส่เฉพาะเมื่อต่างจากหน่วยใหญ่ เช่น ราคาเป็น KG แต่สั่งเป็นตัว)</label><input id="uou" list="ulist2" value="${esc(it.ou||'')}"></div>
+      <div class="full" id="ukw" style="display:none;background:var(--yelbg);border-radius:10px;padding:10px"><label style="color:#5c3c00">เปลี่ยนหน่วยเศษ → ยอดเดิมทั้งหมดจะถูกแปลงให้: 1 <b>${esc(it.iu)}</b> (เดิม) = กี่ <b id="uknew"></b> ?</label><input id="uk" inputmode="decimal" placeholder="แค่เปลี่ยนชื่อหน่วย ใส่ 1"></div>
+      <div class="full" id="uprev" style="font-weight:600;color:var(--navy)"></div>
+      <datalist id="ulist2">${units.map(u=>`<option value="${esc(u)}">`).join('')}</datalist></div>
+    <div class="acts" style="margin-top:12px"><button class="btn" id="uno">ยกเลิก</button><button class="btn pri" id="uok">บันทึก</button></div>`);
+  const prev=()=>{const ru=$('#uru').value.trim(),iu=$('#uiu').value.trim()||ru,f=Number($('#uf').value);
+    $('#uf').disabled=ru===iu;if(ru===iu)$('#uf').value='1';
+    $('#uprev').textContent=ru===iu?`นับ/เบิก/รับเป็น ${ru} หน่วยเดียว`:`1 ${ru} = ${fmt(f)} ${iu} → นับคลังได้ "2 ${ru} + 3 ${iu}"`;
+    const ch=iu!==it.iu;$('#ukw').style.display=ch?'block':'none';$('#uknew').textContent=iu};
+  ['uru','uiu','uf'].forEach(id=>$('#'+id).oninput=prev);prev();
+  $('#uno').onclick=closeModal;
+  $('#uok').onclick=async()=>{
+    const p={code:it.c,ru:$('#uru').value.trim(),iu:$('#uiu').value.trim(),f:$('#uf').value,price:$('#up').value.trim(),ou:$('#uou').value.trim(),k:$('#uk').value};
+    if(!p.ru){toast('กรุณาใส่หน่วยใหญ่',1);return}
+    if(!p.iu)p.iu=p.ru;
+    if(p.ru!==p.iu&&!(Number(p.f)>0)){toast('ใส่ค่าแปลงให้ถูกต้อง',1);return}
+    if(p.iu!==it.iu&&!(Number(p.k)>0)){toast('ใส่ว่า 1 '+it.iu+' เดิม = กี่ '+p.iu,1);$('#uk').focus();return}
+    $('#uok').disabled=true;$('#uok').textContent='กำลังบันทึก…';
+    try{const r=await call('updateUnits',p);const ix=D.items.findIndex(x=>x.c===it.c);if(ix>=0)D.items[ix]=r.item;
+      D.units=r.units;D.bal=r.bal;dash=null;if(draft.unit)delete draft.unit[it.c];if(draft.price)delete draft.price[it.c];
+      closeModal();toast('บันทึกหน่วยของ "'+it.n+'" ลงตั้งค่าสินค้าแล้ว ✓');render(true)}
+    catch(e){$('#uok').disabled=false;$('#uok').textContent='บันทึก';if(!fail(e,()=>{}))toast('บันทึกไม่สำเร็จ: '+(e.message||e),1)}};
 }
 
 /* ===== 6) Dashboard ===== */
