@@ -118,6 +118,21 @@ tr.r-low td{background:#fff5f5}tr.r-over td{background:#fffbea}
 #load{position:fixed;inset:0;background:rgba(255,255,255,.75);display:flex;align-items:center;justify-content:center;z-index:70;font-weight:600;font-size:18px;text-align:center;padding:20px}
 .empty{padding:30px;text-align:center;color:var(--mut)}
 #print{display:none}
+.wstep{font-size:17px;font-weight:700;color:var(--navy);margin:12px 0 8px;display:flex;align-items:center;flex-wrap:wrap}
+.wno{display:inline-flex;width:28px;height:28px;border-radius:50%;background:var(--navy);color:#fff;align-items:center;justify-content:center;font-size:15px;margin-right:8px}
+.wdepts{display:flex;gap:8px;flex-wrap:wrap}.wdept{font:inherit;font-size:18px;font-weight:700;padding:12px 22px;border-radius:12px;border:2px solid var(--c);background:#fff;color:var(--c);cursor:pointer}.wdept.on{background:var(--c);color:#fff}
+.wtiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+.wtile{font:inherit;text-align:left;background:#fff;border:1px solid var(--line);border-left:6px solid #c92a2a;border-radius:12px;padding:12px;cursor:pointer;min-height:70px}.wtile b{display:block;font-size:16px}.wtile span{font-size:12.5px;color:var(--mut)}
+.wtile.add{border:2px dashed #9aa5b8;color:var(--navy);font-size:26px;text-align:center}.wtile.add span{display:block;font-size:15px;font-weight:700;color:var(--navy)}
+.wtoday{background:#fff;border-radius:12px;padding:4px 12px}.wtoday>div{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}.wtoday>div>span{flex:1}.wtoday .sub{display:block}
+.wbig{display:block;font-size:20px;font-weight:700;margin-top:10px}.wbig input{display:block;width:100%;font:inherit;font-size:28px;padding:10px 14px;border:2px solid var(--navy);border-radius:12px;margin-top:6px}
+.wreasons{display:flex;flex-wrap:wrap;gap:6px}.wreasons .chip{font:inherit;font-size:14.5px;padding:8px 13px;border:1px solid var(--line);border-radius:20px;background:#fff;cursor:pointer;min-width:0;display:inline-block}.wreasons .chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:10px}
+.kpi{background:#fff;border-radius:14px;padding:12px 16px;border-left:7px solid var(--grn)}.kpi[data-f]{cursor:pointer}
+.kpi span{display:block;font-size:14px;color:var(--mut)}.kpi b{font-size:26px;display:block}.kpi small{font-size:12.5px;color:var(--mut)}
+.kpi.red{border-left-color:var(--red)}.kpi.red b{color:var(--red)}.kpi.gry{border-left-color:var(--gry)}
+.ccard .ued{padding:0 4px;font-size:13px}
+#ukw input[type=radio]{width:auto;display:inline;margin:0 6px 0 0;vertical-align:middle}
 .hello{font-size:22px;font-weight:700;margin:4px 0 12px}.hello span{display:block;font-size:15px;font-weight:400;color:var(--mut)}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
 .tile{display:grid;grid-template-columns:48px 1fr;column-gap:10px;align-items:center;text-align:left;font:inherit;background:#fff;border:0;border-left:8px solid var(--c);border-radius:16px;padding:16px 18px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.08)}
@@ -151,16 +166,16 @@ tr.r-low td{background:#fff5f5}tr.r-over td{background:#fffbea}
 </head>
 <body>
 <header>
-  <h1>📦 สต็อก โอชิเน ปลวกแดง <small style="font-size:11px;font-weight:400;opacity:.6">เว็บรุ่น 11/12 21:40</small></h1>
+  <h1>📦 สต็อก โอชิเน ปลวกแดง <small style="font-size:11px;font-weight:400;opacity:.6">เว็บรุ่น 11/12 23:30</small></h1>
   <nav id="nav">
     <button data-v="home" class="on">🏠 หน้าแรก</button>
-    <button data-v="check">🔍 เช็คของ</button>
     <button data-v="issue">📝 เบิกของ</button>
     <button data-v="recv">📥 รับของ</button>
     <button data-v="store">🔢 นับคลัง</button>
     <button data-v="front">🍽 นับหน้างาน</button>
     <button data-v="order">🛒 สั่งซื้อ</button>
-    <button data-v="dash">📊 สรุป</button>
+    <button data-v="waste">🗑 สูญเสีย</button>
+    <button data-v="dash">📊 Dashboard</button>
   </nav>
   <div class="meta">
     <label>วันที่</label><input type="date" id="date">
@@ -181,7 +196,7 @@ const API_URL='https://script.google.com/macros/s/AKfycbyTzbA7r9tFj1Nv8_tghBQ3SN
 const COLORS=['var(--hk)','var(--ss)','var(--st)','var(--sv)'];
 const ROOMC={'แห้ง':'var(--dry)','แช่เย็น':'var(--chill)','แช่แข็ง':'var(--frz)'};
 const ROOMI={'แห้ง':'📦','แช่เย็น':'❄️','แช่แข็ง':'🧊'};
-let issueRoom='ทั้งหมด',recvSup='',recvOnlySup=true,supF='',D=null,view='home',chkSt='all',chkRoom='ทั้งหมด',chkQ='',sel=null,draft={},dash=null,dashFilter='all',front=null,frontMode='day',storeRoom='แห้ง',orderRoom='แห้ง',onlyNeed=false;
+let issueRoom='ทั้งหมด',recvSup='',recvOnlySup=true,supF='',D=null,view='home',dashMode=recall('stock_dmode')||'card',dashQ='',dashCat='',dashRoom='',wasteDept=-1,wasteTab='form',wasteSel=null,W8=null,sel=null,draft={},dash=null,dashFilter='all',front=null,frontMode='day',storeRoom='แห้ง',orderRoom='แห้ง',onlyNeed=false;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=n=>{if(n==null||n==='')return '';const v=Math.round(Number(n)*100)/100;return v.toLocaleString('th-TH',{maximumFractionDigits:2})};
@@ -195,7 +210,7 @@ function recall(k){try{return localStorage.getItem(k)||''}catch(e){return ''}}
 const cleanUrl=u=>String(u||'').trim().replace(/[?#].*$/,'');
 (function(){try{const q=new URLSearchParams(location.search).get('api');if(q)store('stock_api',cleanUrl(q))}catch(e){}})();
 const apiUrl=()=>{const s=cleanUrl(recall('stock_api'));return /^https:\/\/script\.google(usercontent)?\.com\//.test(s)?s:cleanUrl(API_URL)};
-const READ={getInit:1,getDashboard:1,getFront:1,getHistory:1};
+const READ={getInit:1,getDashboard:1,getFront:1,getHistory:1,getWaste:1};
 function call(fn,arg){
   const url=apiUrl();
   if(!/^https?:\/\//.test(url)){const e=new Error('ยังไม่ได้ตั้งลิงก์ระบบ');e.net=true;return Promise.reject(e)}
@@ -318,14 +333,14 @@ $('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
   if(view!=='order'&&hasDraft()&&!confirm('มีข้อมูลที่กรอกไว้ยังไม่บันทึก ต้องการออกจากหน้านี้?'))return;
   draft={};view=b.dataset.v;sel=null;front=null;
   if(view==='order')draft=loadOrderDraft();
-  if(view==='check'){chkSt='all';chkQ=''}
+  if(view==='dash'){dashFilter='all';dashQ=''}
   document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x===b));render()});
-function hasDraft(){return Object.values(draft).some(o=>o&&typeof o==='object'&&Object.values(o).some(v=>v!==''&&v!=null))}
+function hasDraft(){return Object.values(draft).some(o=>Array.isArray(o)?o.some(x=>x&&Object.values(x).some(v=>v!==''&&v!=null)):o&&typeof o==='object'&&Object.values(o).some(v=>v!==''&&v!=null))}
 let refreshVisible=()=>{};
 function render(keepScroll){
   const y=window.scrollY;setHH();$('#foot').style.display='none';refreshVisible=()=>{};
   if(view==='home')renderHome();
-  else if(view==='check')renderCheck();
+  else if(view==='waste')renderWaste();
   else if(view==='issue')sel?renderIssue():renderPicker('issue');
   else if(view==='front')sel?renderFront():renderPicker('front');
   else if(view==='store')renderStore();
@@ -336,16 +351,16 @@ function render(keepScroll){
 }
 
 /* ===== หน้าแรก (เมนูใหญ่ สำหรับพนักงาน) ===== */
-function goView(v,opt){draft={};view=v;sel=null;front=null;if(v==='order')draft=loadOrderDraft();Object.assign(window,opt||{});
+function goView(v,pre){draft={};view=v;sel=null;front=null;if(v==='order')draft=loadOrderDraft();if(v==='dash'){dashFilter='all';dashQ=''}if(pre)pre();
   document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));render()}
 const TILES=[
-  ['check','🔍','เช็คของ','ดูว่าของแต่ละอย่างเหลือเท่าไร ต้องสั่งหรือยัง','#1971c2'],
+  ['dash','📊','Dashboard / เช็คของ','ของแต่ละอย่างเหลือเท่าไร ต้องสั่งหรือยัง · มูลค่าสต็อก','#1971c2'],
   ['issue','📝','เบิกของ','เอาของออกจากคลังไปใช้ที่ครัว/หน้าร้าน (เช้า · บ่าย · ด่วน)','#d9480f'],
   ['recv','📥','รับของ','ของมาส่ง → กรอกจำนวนที่ได้รับเข้าคลัง','#2b8a3e'],
   ['store','🔢','นับคลัง','นับของที่เหลือในห้องเก็บ แล้วกรอกตามจริง','#a87b2f'],
   ['front','🍽','นับหน้างาน','ตอนปิดร้าน นับของที่เหลือในครัว/บาร์','#7048e8'],
   ['order','🛒','สั่งซื้อ','ทำใบสั่งของ (ระบบแนะนำจำนวนให้)','#1f3864'],
-  ['dash','📊','สรุป (ผู้จัดการ)','ตารางสรุปทั้งหมด · ยอดเบิกรายสัปดาห์','#495057']];
+  ['waste','🗑','สูญเสีย (Waste)','แล่/ตัดแต่งแล้วต้องทิ้งกี่กรัม · สรุปรายสัปดาห์ / รายเดือน','#c92a2a']];
 function renderHome(){
   if(!dash)dash=dashLocal();
   const low=dash.rows.filter(r=>r.st==='low').length,u=$('#user').value.trim();
@@ -354,33 +369,120 @@ function renderHome(){
     ${u?'':'<div class="flag" style="margin:0 0 12px">ก่อนบันทึก ใส่ชื่อของคุณที่ช่อง "ผู้บันทึก" ด้านบนก่อนนะ</div>'}
     <div class="tiles">${TILES.map(t=>`<button class="tile" data-v="${t[0]}" style="--c:${t[4]}"><span class="ic">${t[1]}</span><span class="tt">${t[2]}</span><span class="ds">${t[3]}</span></button>`).join('')}</div>`;
   $('#main').querySelectorAll('.tile').forEach(b=>b.onclick=()=>goView(b.dataset.v));
-  const lb=$('#lowbtn');if(lb)lb.onclick=()=>goView('check',{chkSt:'low'});
+  const lb=$('#lowbtn');if(lb)lb.onclick=()=>goView('dash',()=>{dashFilter='low'});
 }
 
-/* ===== เช็คของ (ดูอย่างเดียว ไม่ต้องกรอก) ===== */
-function renderCheck(){
-  if(!dash)dash=dashLocal();
-  const R=Object.fromEntries(dash.rows.map(r=>[r.c,r]));
-  const all=roomItems(chkRoom).filter(x=>R[x.c]&&supOk(x));
-  const cnt=k=>all.filter(x=>k==='all'||R[x.c].st===k||(k==='ok'&&R[x.c].st==='over')).length;
-  const ST={low:['🔴','ต้องสั่ง'],ok:['🟢','พอ'],over:['🟢','เยอะ'],nomin:['⚪','ยังไม่ตั้งขั้นต่ำ']};
-  $('#main').innerHTML=`${roomChips(chkRoom)}
-    <div class="bar" style="--c:#1971c2"><span class="ttl">🔍 เช็คของคงเหลือ</span><input type="search" id="q" placeholder="พิมพ์ชื่อของ เช่น แซลมอน, โชยุ" value="${esc(chkQ)}"></div>
-    <div class="seg">${[['all','ทั้งหมด'],['low','🔴 ต้องสั่ง'],['ok','🟢 พอ']].map(([k,l])=>`<button data-k="${k}" class="${chkSt===k?'on':''}">${l} <b>${cnt(k)}</b></button>`).join('')}</div>
-    <div class="legend">ตัวเลขใหญ่ = ของที่เหลือทั้งหมด (คลัง + หน้างาน) · 🔴 = เหลือถึงขั้นต่ำแล้ว ควรสั่ง</div>
-    <div class="cards" id="cards"></div>`;
-  const draw=()=>{let html='',last=null;
-    all.filter(x=>fuzzy(chkQ,x.n+' '+x.c)&&(chkSt==='all'||R[x.c].st===chkSt||(chkSt==='ok'&&R[x.c].st==='over'))).forEach(it=>{
-      const r=R[it.c],k=roomKey(chkRoom)(it),st=ST[r.st]||ST.nomin;
-      if(k!==last){html+=`<div class="chd">${esc(k)}</div>`;last=k}
-      html+=`<div class="ccard s-${r.st}"><div class="cn">${esc(it.n)}<small>${esc(it.c)} · ${ROOMI[it.r]||''} ${esc(it.r)}</small></div>
-        <div class="cq"><b>${esc(r.txt)}</b><small>${st[0]} ${st[1]}${r.min!=null?' · ขั้นต่ำ '+fmt(r.min)+' '+esc(it.ru):''}</small>
-        <small>คลัง ${esc(fp(r.store*it.f,it))}${r.front?' · หน้างาน '+esc(fp(r.front*it.f,it)):''}${r.sc?' · นับล่าสุด '+dm(r.sc):''}</small></div></div>`});
-    $('#cards').innerHTML=html||'<div class="empty">ไม่พบรายการ — ลองพิมพ์ชื่อสั้นลง</div>'};
-  draw();
-  $('#q').oninput=e=>{chkQ=e.target.value;draw()};
-  $('#main').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{chkRoom=b.dataset.r;renderCheck()});
-  $('#main').querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{chkSt=b.dataset.k;renderCheck()});
+/* ===== สูญเสีย (Waste) — บันทึกแยก ไม่เกี่ยวกับยอดสต็อก ===== */
+const WREASON=['ตัดแต่ง / เศษที่ใช้ไม่ได้','เสีย / เน่า','หมดอายุ','ทำผิด / ตกพื้น','เหลือทิ้งปลายวัน','อื่น ๆ'];
+const kAdd=(k,n)=>{const d=new Date(k+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+const kDiff=(a,b)=>Math.round((new Date(a+'T12:00:00Z')-new Date(b+'T12:00:00Z'))/864e5);
+const wkOf=k=>{const a=D.W[0][0];return kAdd(a,Math.floor(kDiff(k,a)/7)*7)};
+const kg=g=>fmt(Math.round(g/10)/100);
+let WD=null,wasteQ='';
+async function loadWaste(tabs){
+  if(WD)return true;
+  try{WD=await call('getWaste',{from:kAdd(D.today,-200)});return true}
+  catch(e){if(!fail(e,renderWaste))$('#main').innerHTML=(tabs||'')+'<div class="empty">โหลดไม่สำเร็จ: '+esc(e.message||e)+'</div>';return false}
+}
+function wireTabs(){$('#main').querySelectorAll('.seg [data-t]').forEach(b=>b.onclick=()=>{wasteTab=b.dataset.t;wasteSel=null;render()})}
+function renderWaste(){
+  if(wasteDept<0&&recall('stock_wdept')!=='')wasteDept=Number(recall('stock_wdept'));
+  const tabs=`<div class="seg">${[['form','📝 บันทึกวันนี้'],['week','📅 สรุปรายสัปดาห์'],['month','🗓 สรุปรายเดือน']].map(([k,l])=>`<button data-t="${k}" class="${wasteTab===k?'on':''}">${l}</button>`).join('')}</div>`;
+  if(wasteTab==='form')return wasteForm(tabs);
+  wasteReport(tabs);
+}
+async function wasteForm(tabs){
+  $('#main').innerHTML=tabs+'<div class="empty">กำลังโหลด…</div>';
+  if(!(await loadWaste(tabs)))return;
+  const date=$('#date').value||D.today,dn=wasteDept>=0?D.depts[wasteDept]:'';
+  const deptBtns=`<div class="wstep"><span class="wno">1</span> แผนก</div><div class="wdepts">${D.depts.map((d,i)=>`<button class="wdept ${wasteDept===i?'on':''}" data-d="${i}" style="--c:${COLORS[i]}">${esc(d)}</button>`).join('')}</div>`;
+  if(wasteDept<0){$('#main').innerHTML=tabs+deptBtns+'<div class="hint" style="margin-top:10px">เลือกแผนกของคุณก่อน (ครั้งต่อไประบบจำให้)</div>';wire();return}
+  // วัตถุดิบที่เคยบันทึก: ของแผนกนี้ขึ้นก่อน เรียงตามที่ใช้บ่อย
+  const N=WD.names.slice().sort((a,b)=>((b.d[dn]||0)-(a.d[dn]||0))||(b.cnt-a.cnt));
+  const today=WD.rows.filter(r=>r[0]===date&&r[1]===dn).sort((a,b)=>b[13]-a[13]);
+  const tw=today.reduce((t,r)=>t+r[7],0);
+  $('#main').innerHTML=`${tabs}${deptBtns}
+    <div class="wstep"><span class="wno">2</span> แตะวัตถุดิบที่ทิ้ง <input type="search" id="wq" placeholder="🔍 ค้นหา" value="${esc(wasteQ)}" style="font:inherit;padding:8px 12px;border:1px solid var(--line);border-radius:10px;margin-left:8px;max-width:240px"></div>
+    <div class="wtiles" id="wtiles"></div>
+    <div class="wstep" style="margin-top:18px"><span class="wno">✓</span> บันทึกแล้ววันนี้ (${dmy(date)} · ${esc(dn)}) — <b>${today.length}</b> รายการ · รวม <b>${kg(tw)} กก.</b></div>
+    ${today.length?`<div class="wtoday">${today.map(r=>`<div><span><b>${esc(r[3])}</b><span class="sub">${esc(r[12])} · ${esc(r[9])}${r[4]!=null?' · ใช้ทำ '+fmt(r[4])+' '+esc(r[5]):''}${r[6]!=null?' · ก่อนทำ '+fmt(r[6])+' ก.':''} · ${esc(r[11])}</span></span><b style="color:var(--red)">${fmt(r[7])} ก.</b><button class="btn" data-del="${r[13]}" data-n="${esc(r[3])}" title="ลบ (บันทึกผิด)">✕</button></div>`).join('')}</div>`:'<div class="empty" style="padding:14px">ยังไม่มีบันทึกวันนี้</div>'}`;
+  const drawTiles=()=>{const q=wasteQ,L=N.filter(x=>fuzzy(q,x.n));
+    $('#wtiles').innerHTML=`<button class="wtile add" id="wnew">＋<span>เพิ่มวัตถุดิบใหม่</span></button>`+
+      L.map(x=>`<button class="wtile" data-n="${esc(x.n)}"><b>${esc(x.n)}</b><span>ครั้งล่าสุด ${fmt(x.w)} ก.</span></button>`).join('')+
+      (q&&!L.length?`<div class="hint" style="align-self:center">ไม่เคยบันทึก "${esc(q)}" — กด ＋ เพิ่มวัตถุดิบใหม่</div>`:'');
+    $('#wnew').onclick=()=>wasteDlg(null,q);
+    $('#wtiles').querySelectorAll('.wtile[data-n]').forEach(b=>b.onclick=()=>wasteDlg(WD.names.find(x=>x.n===b.dataset.n)))};
+  drawTiles();
+  $('#wq').oninput=e=>{wasteQ=e.target.value;drawTiles()};
+  $('#main').querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(!confirm('ลบรายการ "'+b.dataset.n+'" ? (ใช้เมื่อบันทึกผิด)'))return;
+    try{await call('deleteWaste',{ts:b.dataset.del,name:b.dataset.n});WD=null;toast('ลบแล้ว');render(true)}catch(e){if(!fail(e,()=>{}))toast('ลบไม่สำเร็จ: '+(e.message||e),1)}});
+  wire();
+  function wire(){wireTabs();$('#main').querySelectorAll('.wdept').forEach(b=>b.onclick=()=>{wasteDept=+b.dataset.d;store('stock_wdept',String(wasteDept));render(true)})}
+}
+function wasteDlg(x,typed){
+  const isNew=!x,stock=isNew?null:(x.c?itemBy(x.c):null);
+  modal(`<h3>🗑 ${isNew?'เพิ่มวัตถุดิบใหม่':esc(x.n)}</h3>
+    ${isNew?`<div class="frm"><div class="full"><label>ชื่อวัตถุดิบ</label><input id="wname" list="wstock" value="${esc(typed||'')}" placeholder="เช่น ปลาแซลมอน, ข้าวสวย, หัวไชเท้า"><datalist id="wstock">${D.items.map(i=>`<option value="${esc(i.n)}">`).join('')}</datalist></div></div>`:''}
+    <label class="wbig">ทิ้งไปกี่<b>กรัม</b>?<input id="ww" inputmode="decimal" placeholder="เช่น 350"></label>
+    <div class="wstep" style="margin:10px 0 4px;font-size:15px">สาเหตุ</div>
+    <div class="wreasons">${WREASON.map((r,i)=>`<button class="chip ${r===((x&&x.why)||WREASON[0])?'on':''}" data-r="${esc(r)}">${esc(r)}</button>`).join('')}</div>
+    <details ${x&&(x.b||x.used)?'open':''} style="margin-top:10px"><summary style="cursor:pointer;color:var(--navy);font-weight:600">+ ใส่เพิ่ม (ไม่บังคับ) — เพื่อดู % สูญเสีย และมูลค่า</summary>
+      <div class="frm" style="margin-top:8px"><div><label>ใช้ทำจำนวน</label><div style="display:flex;gap:6px"><input id="wu" inputmode="decimal" value="${x&&x.used!=null?esc(x.used):''}" placeholder="เช่น 1"><input id="wunit" value="${esc((x&&x.u)||'')}" placeholder="หน่วย เช่น ตัว" style="max-width:110px"></div></div>
+        <div><label>น้ำหนักก่อนทำ (กรัม)</label><input id="wb" inputmode="decimal" value="${x&&x.b!=null?esc(x.b):''}" placeholder="เช่น 4500"></div>
+        <div class="full"><label>หมายเหตุ</label><input id="wnote"></div></div></details>
+    <div id="wpct" style="margin-top:8px;font-weight:700;color:var(--red)"></div>
+    <div class="acts" style="margin-top:12px"><button class="btn" id="wno">ยกเลิก</button><button class="btn pri" id="wok" style="font-size:18px;padding:12px 26px">บันทึก</button></div>`);
+  let why=(x&&x.why)||WREASON[0];
+  $('#modal').querySelectorAll('.wreasons .chip').forEach(b=>b.onclick=()=>{why=b.dataset.r;$('#modal').querySelectorAll('.wreasons .chip').forEach(c=>c.classList.toggle('on',c===b))});
+  const pct=()=>{const w=Number($('#ww').value),b=Number($('#wb').value);$('#wpct').textContent=w>0&&b>0?`สูญเสีย ${fmt(w/b*100)}% ของน้ำหนักก่อนทำ`:''};
+  $('#ww').oninput=pct;$('#wb').oninput=pct;pct();
+  if(isNew&&$('#wname')){$('#wname').onchange=()=>{const it=D.items.find(i=>i.n===$('#wname').value.trim());if(it&&!$('#wunit').value)$('#wunit').value=it.iu};}
+  setTimeout(()=>($(isNew&&!typed?'#wname':'#ww')||{focus(){}}).focus(),50);
+  $('#wno').onclick=closeModal;
+  $('#wok').onclick=async()=>{
+    const name=isNew?$('#wname').value.trim():x.n,w=Number($('#ww').value);
+    if(!name){toast('ใส่ชื่อวัตถุดิบ',1);$('#wname').focus();return}
+    if(!(w>0)){toast('ใส่จำนวนกรัมที่ทิ้ง',1);$('#ww').focus();return}
+    const user=needUser(),date=$('#date').value;if(!user||!date){closeModal();return}
+    const it=D.items.find(i=>i.n===name)||stock;
+    const line={code:it?it.c:'',name,unit:$('#wunit').value.trim()||(it?it.iu:''),used:$('#wu').value.trim(),before:$('#wb').value.trim(),waste:w,reason:why,note:$('#wnote').value.trim()};
+    $('#wok').disabled=true;$('#wok').textContent='กำลังบันทึก…';
+    try{await call('saveWaste',{date,user,dept:D.depts[wasteDept],lines:[line]});WD=null;wasteQ='';closeModal();toast(`บันทึก ${name} ${fmt(w)} ก. ✓`);render(true)}
+    catch(e){$('#wok').disabled=false;$('#wok').textContent='บันทึก';if(!fail(e,()=>{}))toast('บันทึกไม่สำเร็จ: '+(e.message||e),1)}};
+}
+async function wasteReport(tabs){
+  $('#main').innerHTML=tabs+'<div class="empty">กำลังโหลด…</div>';
+  if(!(await loadWaste(tabs)))return;const W8=WD.rows;
+  const mon=wasteTab==='month',TM=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+  const per=k=>mon?k.slice(0,7):wkOf(k);
+  const perLbl=p=>mon?TM[+p.slice(5,7)-1]+' '+String(+p.slice(0,4)+543).slice(-2):dm(p)+' – '+dm(kAdd(p,6));
+  const keys=[];{let p=per(D.today);for(let i=0;i<(mon?6:8);i++){keys.push(p);p=mon?(()=>{const y=+p.slice(0,4),m=+p.slice(5,7)-1;return m?y+'-'+String(m).padStart(2,'0'):(y-1)+'-12'})():kAdd(p,-7)}}
+  const G={};W8.forEach(r=>{const p=per(r[0]);(G[p]=G[p]||[]).push(r)});
+  const sum=a=>({n:a.length,w:a.reduce((t,r)=>t+r[7],0),v:a.reduce((t,r)=>t+(r[8]||0),0),nv:a.filter(r=>r[8]==null).length});
+  if(!wasteSel||!keys.includes(wasteSel))wasteSel=keys[0];
+  const maxW=Math.max(1,...keys.map(k=>sum(G[k]||[]).w));
+  const A=G[wasteSel]||[],S=sum(A);
+  const by=(fn)=>{const m={};A.forEach(r=>{const k=fn(r);(m[k]=m[k]||[]).push(r)});return Object.entries(m).map(([k,a])=>({k,a,...sum(a),u:a.reduce((t,r)=>t+(r[4]||0),0),unit:a[0][5],b:a.reduce((t,r)=>t+(r[6]&&r[7]?r[6]:0),0),wb:a.reduce((t,r)=>t+(r[6]?r[7]:0),0)})).sort((x,y)=>y.w-x.w)};
+  const items=by(r=>r[3]),depts=by(r=>r[1]),reasons=by(r=>r[9]);
+  const vt=(v,nv,n)=>n&&nv>=n?'<span class="c-nomin">ไม่มีราคา</span>':'฿'+money(Math.round(v))+(nv?`<span class="sub">${nv} รายการไม่มีราคา</span>`:'');
+  $('#main').innerHTML=`${tabs}
+    <div class="bar" style="--c:#c92a2a"><span class="ttl">🗑 สรุปสูญเสีย${mon?'รายเดือน':'รายสัปดาห์'}</span><button class="btn" id="wref">↻</button><button class="btn" id="wpr">🖨 พิมพ์</button></div>
+    <p class="hint">กดแถวเพื่อดูรายละเอียดของช่วงนั้น · สัปดาห์นับเป็นบล็อก 7 วัน (เหมือน Dashboard) · % สูญเสีย = สูญเสีย ÷ น้ำหนักก่อนทำ (เฉพาะรายการที่กรอกน้ำหนักก่อนทำ)</p>
+    <table><thead><tr><th>ช่วง</th><th>ครั้ง</th><th>สูญเสียรวม (กก.)</th><th style="width:35%"></th><th>มูลค่าโดยประมาณ</th></tr></thead><tbody id="wper">
+      ${keys.map(k=>{const x=sum(G[k]||[]);return `<tr data-p="${k}" style="cursor:pointer${k===wasteSel?';background:#fff3bf':''}"><td class="nm"><b>${perLbl(k)}</b>${k===keys[0]?'<span class="cd">ปัจจุบัน</span>':''}</td><td class="num">${x.n}</td><td class="num"><b>${kg(x.w)}</b></td>
+        <td><div style="height:12px;border-radius:6px;background:#e03131;width:${Math.round(x.w/maxW*100)}%"></div></td><td class="num">${x.n?vt(x.v,x.nv,x.n):'–'}</td></tr>`}).join('')}</tbody></table>
+    <div id="wdet"><h3 style="margin:18px 0 6px">รายละเอียด ${perLbl(wasteSel)} — สูญเสีย ${kg(S.w)} กก. · ${vt(S.v,0)}</h3>
+    ${A.length?`<table><thead><tr><th>วัตถุดิบ</th><th>ครั้ง</th><th>ใช้ทำรวม</th><th>สูญเสียรวม (กก.)</th><th>% สูญเสีย</th><th>มูลค่า</th></tr></thead><tbody>
+      ${items.map(x=>`<tr><td class="nm">${esc(x.a[0][3])}</td><td class="num">${x.n}</td><td class="num">${x.u?fmt(x.u)+' '+esc(x.unit):'–'}</td><td class="num"><b>${kg(x.w)}</b></td><td class="num">${x.b?fmt(x.wb/x.b*100)+'%':'–'}</td><td class="num">${vt(x.v,x.nv,x.n)}</td></tr>`).join('')}</tbody></table>
+    <div class="grid" style="margin-top:12px"><div><b>แยกตามแผนก</b><table>${depts.map(x=>`<tr><td class="nm">${esc(x.k)}</td><td class="num">${kg(x.w)} กก.</td><td class="num">฿${money(Math.round(x.v))}</td></tr>`).join('')}</table></div>
+      <div><b>แยกตามสาเหตุ</b><table>${reasons.map(x=>`<tr><td class="nm">${esc(x.k)}</td><td class="num">${kg(x.w)} กก.</td><td class="num">฿${money(Math.round(x.v))}</td></tr>`).join('')}</table></div></div>
+    <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:600">รายการที่บันทึกทั้งหมด (${A.length})</summary><table><thead><tr><th>วันที่</th><th>แผนก</th><th>วัตถุดิบ</th><th>ใช้ทำ</th><th>ก่อนทำ (ก.)</th><th>สูญเสีย (ก.)</th><th>สาเหตุ</th><th>ผู้บันทึก</th></tr></thead><tbody>
+      ${A.slice().sort((a,b)=>a[0]<b[0]?1:-1).map(r=>`<tr><td>${dm(r[0])} ${esc(r[12])}</td><td>${esc(r[1])}</td><td class="nm">${esc(r[3])}${r[10]?`<span class="cd">${esc(r[10])}</span>`:''}</td><td class="num">${r[4]==null?'':fmt(r[4])+' '+esc(r[5])}</td><td class="num">${r[6]==null?'':fmt(r[6])}</td><td class="num"><b>${fmt(r[7])}</b></td><td>${esc(r[9])}</td><td>${esc(r[11])}</td></tr>`).join('')}</tbody></table></details>`
+    :'<div class="empty">ช่วงนี้ยังไม่มีบันทึกสูญเสีย</div>'}</div>`;
+  wireTabs();
+  $('#wper').querySelectorAll('tr[data-p]').forEach(t=>t.onclick=()=>{wasteSel=t.dataset.p;wasteReport(tabs)});
+  $('#wref').onclick=()=>{WD=null;wasteReport(tabs)};
+  $('#wpr').onclick=()=>printHTML(`<h2>สูญเสีย (Waste) — โอชิเน ปลวกแดง</h2>`+$('#wdet').innerHTML.replace(/<details[^>]*>/,'').replace('</details>',''));
 }
 
 /* ===== เลือกแผนก ===== */
@@ -753,6 +855,8 @@ async function traceDlg(code,ts){
 }
 
 /* ===== Dashboard คำนวณในเครื่องจากข้อมูลชุดเดียวกับหน้าอื่น (ไม่ต้องโหลดเพิ่ม) ===== */
+// ราคาต่อหน่วยเศษ: ราคารับเข้าครั้งล่าสุด → ถ้าไม่มี ใช้ราคาในตั้งค่าสินค้า
+function unitPrice(it){const b=bal(it.c);return b&&b.p!=null?b.p:(it.p!=null?it.p/it.f:null)}
 function dashLocal(){
   const W=D.W,validW=D.validW,nv=validW.filter(Boolean).length;
   const rows=D.items.map(it=>{const b=bal(it.c),f=it.f;
@@ -765,7 +869,8 @@ function dashLocal(){
     let st='nomin',order=0;
     if(it.mn!=null){if(total<=it.mn+1e-9){st='low';order=Math.max(0,Math.ceil(max-total-1e-9))}else if(max!=null&&total>max+1e-9)st='over';else st='ok'}
     const r4=x=>Math.round(x*1e4)/1e4;
-    return {c:it.c,store:r4(b.s/f),front:r4(frontI/f),total:r4(total),totalI:r4(totalI),txt:fp(totalI,it),sc:b.sc,min:it.mn,max,maxSim,st,order,w:u,avg,avgBase}});
+    const pu=unitPrice(it);
+    return {pu,pd:b.pd||'',val:pu==null?null:Math.round(Math.max(totalI,0)*pu*100)/100,c:it.c,store:r4(b.s/f),front:r4(frontI/f),total:r4(total),totalI:r4(totalI),txt:fp(totalI,it),sc:b.sc,min:it.mn,max,maxSim,st,order,w:u,avg,avgBase}});
   return {today:D.today,W,validW,rows};
 }
 
@@ -918,24 +1023,35 @@ function unitDlg(it){
       <div><label>1 หน่วยใหญ่ = กี่หน่วยเศษ</label><input id="uf" inputmode="decimal" value="${esc(it.f)}"></div>
       <div><label>ราคา / หน่วยใหญ่ (บาท)</label><input id="up" inputmode="decimal" value="${it.p==null?'':esc(it.p)}"></div>
       <div class="full"><label>หน่วยสั่งซื้อ (ใส่เฉพาะเมื่อต่างจากหน่วยใหญ่ เช่น ราคาเป็น KG แต่สั่งเป็นตัว)</label><input id="uou" list="ulist2" value="${esc(it.ou||'')}"></div>
-      <div class="full" id="ukw" style="display:none;background:var(--yelbg);border-radius:10px;padding:10px"><label style="color:#5c3c00">เปลี่ยนหน่วยเศษ → ยอดเดิมทั้งหมดจะถูกแปลงให้: 1 <b>${esc(it.iu)}</b> (เดิม) = กี่ <b id="uknew"></b> ?</label><input id="uk" inputmode="decimal" placeholder="แค่เปลี่ยนชื่อหน่วย ใส่ 1"></div>
+      <div class="full" id="ukw" style="display:none;background:var(--yelbg);border-radius:10px;padding:12px">
+        <div style="font-weight:700;color:#5c3c00;margin-bottom:6px">คุณเปลี่ยนหน่วยเบิกจาก "${esc(it.iu)}" เป็น "<span class="ukn"></span>" — ขนาดเท่าเดิมไหม?</div>
+        <label style="display:block;margin:6px 0;font-size:15px"><input type="radio" name="ukm" value="same" checked> <b>เท่าเดิม แค่แก้ชื่อหน่วย</b> <span class="sub" style="display:inline">(เช่น พิมพ์ผิด / เรียกชื่อใหม่)</span></label>
+        <label style="display:block;margin:6px 0;font-size:15px"><input type="radio" name="ukm" value="size"> <b>เป็นหน่วยคนละขนาด</b> → 1 <span class="ukn"></span> = <input id="uk" inputmode="decimal" style="width:90px;display:inline-block" placeholder="เช่น 25"> ${esc(it.iu)}</label>
+        <div id="ukprev" class="sub" style="margin-top:4px"></div></div>
       <div class="full" id="uprev" style="font-weight:600;color:var(--navy)"></div>
       <datalist id="ulist2">${units.map(u=>`<option value="${esc(u)}">`).join('')}</datalist></div>
     <div class="acts" style="margin-top:12px"><button class="btn" id="uno">ยกเลิก</button><button class="btn pri" id="uok">บันทึก</button></div>`);
-  const prev=()=>{const ru=$('#uru').value.trim(),iu=$('#uiu').value.trim()||ru,f=Number($('#uf').value);
+  let fTouched=false;
+  const prev=()=>{const ru0=$('#uru').value.trim(),iu0=$('#uiu').value.trim()||ru0,sz=$('#uk')&&document.querySelector('input[name=ukm]:checked').value==='size'&&iu0!==it.iu,nk=Number($('#uk').value);
+    if(!fTouched&&ru0!==iu0&&ru0===it.ru)$('#uf').value=String(sz&&nk>0?Math.round(it.f/nk*1e4)/1e4:it.f);
+    const ru=ru0,iu=iu0,f=Number($('#uf').value);
     $('#uf').disabled=ru===iu;if(ru===iu)$('#uf').value='1';
     $('#uprev').textContent=ru===iu?`นับ/เบิก/รับเป็น ${ru} หน่วยเดียว`:`1 ${ru} = ${fmt(f)} ${iu} → นับคลังได้ "2 ${ru} + 3 ${iu}"`;
-    const ch=iu!==it.iu;$('#ukw').style.display=ch?'block':'none';$('#uknew').textContent=iu};
-  ['uru','uiu','uf'].forEach(id=>$('#'+id).oninput=prev);prev();
+    const ch=iu!==it.iu;$('#ukw').style.display=ch?'block':'none';document.querySelectorAll('.ukn').forEach(x=>x.textContent=iu);
+    const b=D.bal[it.c],cur=b?b.s+(b.d||[]).reduce((t,x)=>t+(x[1]||0)+(x[2]||0),0):0,size=document.querySelector('input[name=ukm]:checked').value==='size',n=Number($('#uk').value);
+    $('#ukprev').textContent=!ch||!cur?'':size?(n>0?`ยอดตอนนี้ ${fmt(cur)} ${it.iu} → จะกลายเป็น ${fmt(cur/n)} ${iu}`:''):`ยอดตอนนี้ ${fmt(cur)} ${it.iu} → จะเป็น ${fmt(cur)} ${iu} (ตัวเลขเท่าเดิม)`};
+  ['uru','uiu','uk'].forEach(id=>$('#'+id).oninput=prev);$('#uf').oninput=()=>{fTouched=true;prev()};
+  document.querySelectorAll('input[name=ukm]').forEach(r=>r.onchange=()=>{prev();if(r.value==='size'&&r.checked)$('#uk').focus()});
+  $('#uk').onfocus=()=>{document.querySelector('input[name=ukm][value=size]').checked=true;prev()};prev();
   const fillSec=()=>{$('#useclist').innerHTML=secs($('#uform').value).map(g=>`<option value="${esc(g)}">`).join('')};$('#uform').onchange=fillSec;fillSec();
   $('#uno').onclick=closeModal;
   $('#uok').onclick=async()=>{
-    const p={code:it.c,ru:$('#uru').value.trim(),iu:$('#uiu').value.trim(),f:$('#uf').value,price:$('#up').value.trim(),ou:$('#uou').value.trim(),k:$('#uk').value,
+    const p={code:it.c,ru:$('#uru').value.trim(),iu:$('#uiu').value.trim(),f:$('#uf').value,price:$('#up').value.trim(),ou:$('#uou').value.trim(),k:(document.querySelector('input[name=ukm]:checked').value==='size'&&Number($('#uk').value)>0)?String(1/Number($('#uk').value)):'1',
       form:$('#uform').value,sec:$('#usec').value.trim(),room:$('#uroom').value,sup:$('#usup').value.trim()};
     if(!p.ru){toast('กรุณาใส่หน่วยใหญ่',1);return}
     if(!p.iu)p.iu=p.ru;
     if(p.ru!==p.iu&&!(Number(p.f)>0)){toast('ใส่ค่าแปลงให้ถูกต้อง',1);return}
-    if(p.iu!==it.iu&&!(Number(p.k)>0)){toast('ใส่ว่า 1 '+it.iu+' เดิม = กี่ '+p.iu,1);$('#uk').focus();return}
+    if(p.iu!==it.iu&&document.querySelector('input[name=ukm]:checked').value==='size'&&!(Number($('#uk').value)>0)){toast('ใส่ว่า 1 '+p.iu+' = กี่ '+it.iu+' (หรือเลือก "เท่าเดิม")',1);$('#uk').focus();return}
     $('#uok').disabled=true;$('#uok').textContent='กำลังบันทึก…';
     try{const r=await call('updateUnits',p);addSup(p.sup);const ix=D.items.findIndex(x=>x.c===it.c);if(ix>=0)D.items[ix]=r.item;sortItems();
       D.units=r.units;D.bal=r.bal;dash=null;if(draft.unit)delete draft.unit[it.c];if(draft.price)delete draft.price[it.c];
@@ -984,35 +1100,58 @@ function newItemDlg(){
 
 /* ===== 6) Dashboard ===== */
 async function renderDash(force){
-  if(!dash||force){$('#main').innerHTML='<div class="empty">กำลังคำนวณ…</div>';
-    dash=dashLocal()}
-  const SO=D.secs||[],si=g=>{const i=SO.indexOf(g);return i<0?99:i};
+  if(!dash||force){$('#main').innerHTML='<div class="empty">กำลังคำนวณ…</div>';dash=dashLocal()}
+  const SO=D.secs||[],si=g=>{const i=SO.indexOf(g);return i<0?99:i},secNo=g=>si(g)<99?(si(g)+1)+'. '+g:g;
   const R=dash.rows.map((r,i)=>({...r,it:itemBy(r.c),i})).filter(r=>r.it).sort((a,b)=>si(a.it.g)-si(b.it.g)||a.i-b.i);
-  const secNo=g=>si(g)<99?(si(g)+1)+'. '+g:g;
-  const RS=R.filter(r=>supOk(r.it)),cnt={all:RS.length,low:0,over:0,ok:0,nomin:0};RS.forEach(r=>cnt[r.st]++);
+  const base=R.filter(r=>supOk(r.it)&&(!dashRoom||r.it.r===dashRoom)&&(!dashCat||r.it.g===dashCat));
+  const cnt={all:base.length,low:0,over:0,ok:0,nomin:0,noprice:0};base.forEach(r=>{cnt[r.st]++;if(r.val==null)cnt.noprice++});
+  const tv=base.reduce((t,r)=>t+(r.val||0),0);
+  const lbl={low:'ต้องสั่ง',over:'เกิน Max',ok:'ปกติ',nomin:'ยังไม่ตั้ง Min'};
   const chip=(k,l,cls)=>`<button class="chip ${dashFilter===k?'on':''}" data-f="${k}"><span class="${cls}">${l}</span><b class="${cls}">${cnt[k]}</b></button>`;
   const cats=[...new Set(R.map(r=>r.it.g))];
-  const lbl={low:'ต้องสั่ง',over:'เกิน Max',ok:'ปกติ',nomin:'ไม่มี Min'};
-  const wl=dash.W.map((w,i)=>`เบิก ${i+1} สัปดาห์ก่อน<span class="sub">${dm(w[0])}–${dm(w[1])}</span>`);
-  $('#main').innerHTML=`<div class="chips">${chip('all','ทั้งหมด','')}${chip('low','ต้องสั่ง','c-low')}${chip('over','เกิน Max','c-over')}${chip('ok','ปกติ','c-ok')}${chip('nomin','ยังไม่ตั้ง Min','c-nomin')}</div>${supBanner()}
-    <div class="bar">${supSelect('dsup')}<input type="search" id="dq" placeholder="🔍 ค้นหารหัสหรือชื่อ"><select id="dcat"><option value="">ทุกหมวด (ตามใบสั่งซื้อ)</option>${cats.map(g=>`<option value="${esc(g)}">${esc(secNo(g))}</option>`).join('')}</select>
-      <button class="btn" id="dref">↻ อัปเดต</button><button class="btn" id="dpr">🖨 พิมพ์</button></div>
-    <p class="hint">หน่วยใหญ่ · คงเหลือรวม = คลังหลังบ้าน + หน้างาน · เบิกแต่ละช่อง = ยอดรวมของสัปดาห์นั้น (บล็อก 7 วัน ครบ 7 วันแล้วเลื่อนเป็นสัปดาห์ที่ 2) · <span class="sim">*</span> Max จำลอง · ข้อมูล ณ ${dm(dash.today)}</p>
-    <table id="dt"><thead><tr><th>สินค้า</th><th>หน่วย</th><th>คลัง</th><th>หน้างาน</th><th>คงเหลือรวม</th><th>Min</th><th>Max</th><th>สถานะ</th><th>แนะนำสั่ง</th>
-      ${wl.map(w=>`<th>${w}</th>`).join('')}</tr></thead><tbody id="dtb"></tbody></table>`;
-  const draw=()=>{const q=$('#dq').value,g=$('#dcat').value;
-    const rows=R.filter(r=>supOk(r.it)&&(dashFilter==='all'||r.st===dashFilter)&&(!g||r.it.g===g)&&fuzzy(q,r.it.n+' '+r.c+' '+(r.it.s||'')));
-    let lastG=null;const n=g=>rows.filter(x=>x.it.g===g).length;
-    $('#dtb').innerHTML=rows.length?rows.map(r=>`${r.it.g!==lastG?(lastG=r.it.g,`<tr class="cat grp"><td colspan="13">${esc(secNo(r.it.g))} <small style="font-weight:400">(${n(r.it.g)} รายการ)</small></td></tr>`):''}<tr class="r-${r.st}"><td class="nm">${esc(r.it.n)} <button class="ued" data-e="${esc(r.c)}" title="แก้ Supplier / หน่วย / หมวด">✏️</button><span class="cd">${esc(r.c)} · ${esc(r.it.o)} · ห้อง${esc(r.it.r)}${r.it.s?' · '+esc(r.it.s):''}</span></td><td>${unitLbl(r.it)}</td>
+  $('#main').innerHTML=`<div class="kpis"><div class="kpi"><span>💰 มูลค่าสต็อกตอนนี้${dashCat||dashRoom||supF?' (ตามตัวกรอง)':''}</span><b>฿${money(Math.round(tv))}</b><small>คลัง + หน้างาน · ${cnt.all-cnt.noprice}/${cnt.all} รายการมีราคา</small></div>
+      <div class="kpi red" data-f="low"><span>🔴 ต้องสั่ง</span><b>${cnt.low}</b><small>เหลือถึงขั้นต่ำแล้ว</small></div>
+      <div class="kpi gry" data-f="noprice"><span>⚪ ยังไม่มีราคา</span><b>${cnt.noprice}</b><small>กดดูรายการ แล้วใส่ราคาที่ ✏️</small></div></div>
+    <div class="chips">${chip('all','ทั้งหมด','')}${chip('low','ต้องสั่ง','c-low')}${chip('over','เกิน Max','c-over')}${chip('ok','ปกติ','c-ok')}${chip('nomin','ยังไม่ตั้ง Min','c-nomin')}${chip('noprice','ยังไม่มีราคา','c-nomin')}</div>${supBanner()}
+    <div class="bar"><input type="search" id="dq" placeholder="🔍 พิมพ์ชื่อของ เช่น แซลมอน" value="${esc(dashQ)}">
+      <select id="dcat"><option value="">ทุกหมวด</option>${cats.map(g=>`<option value="${esc(g)}" ${g===dashCat?'selected':''}>${esc(secNo(g))}</option>`).join('')}</select>
+      <select id="droom" style="max-width:150px"><option value="">ทุกห้อง</option>${ROOMS3.map(r=>`<option value="${r}" ${r===dashRoom?'selected':''}>${ROOMI[r]} ${r}</option>`).join('')}</select>
+      ${supSelect('dsup')}
+      <span class="seg" style="margin:0"><button data-m="card" class="${dashMode==='card'?'on':''}">🃏 ดูง่าย</button><button data-m="table" class="${dashMode==='table'?'on':''}">📋 ตารางละเอียด</button></span>
+      <button class="btn" id="dref">↻</button><button class="btn" id="dpr">🖨 พิมพ์</button></div>
+    <p class="hint">ตัวเลขใหญ่ = ของที่เหลือทั้งหมด (คลัง + หน้างาน) · มูลค่า = ราคารับเข้าครั้งล่าสุด (ถ้าไม่มี ใช้ราคาในตั้งค่าสินค้า) · ข้อมูล ณ ${dm(dash.today)}</p>
+    <div id="dbody"></div>`;
+  const draw=()=>{
+    const rows=base.filter(r=>(dashFilter==='all'||r.st===dashFilter||(dashFilter==='noprice'&&r.val==null))&&fuzzy(dashQ,r.it.n+' '+r.c+' '+(r.it.s||'')));
+    const gsum=g=>{const x=rows.filter(r=>r.it.g===g);return `${x.length} รายการ · ฿${money(Math.round(x.reduce((t,r)=>t+(r.val||0),0)))}`};
+    const valTxt=r=>r.val==null?'<span class="c-nomin">ยังไม่มีราคา</span>':'฿'+money(r.val);
+    let last=null,html='';
+    if(!rows.length)html='<div class="empty">ไม่พบรายการ — ลองพิมพ์ชื่อสั้นลง หรือเลือก "ทั้งหมด"</div>';
+    else if(dashMode==='card'){
+      rows.forEach(r=>{const it=r.it;if(it.g!==last){html+=`<div class="chd">${esc(secNo(it.g))} <small style="font-weight:400">(${gsum(it.g)})</small></div>`;last=it.g}
+        html+=`<div class="ccard s-${r.st}"><div class="cn">${esc(it.n)} <button class="ued" data-e="${esc(r.c)}" title="แก้ราคา / หน่วย / Supplier">✏️</button><small>${esc(r.c)} · ${ROOMI[it.r]||''} ${esc(it.r)}${it.s?' · '+esc(it.s):''}</small><small>มูลค่า ${valTxt(r)}</small></div>
+          <div class="cq"><b>${esc(r.txt)}</b><small>${r.st==='low'?'🔴 ต้องสั่ง':r.st==='nomin'?'⚪ ยังไม่ตั้งขั้นต่ำ':'🟢 '+lbl[r.st]}${r.min!=null?' · ขั้นต่ำ '+fmt(r.min)+' '+esc(it.ru):''}</small>
+          <small>คลัง ${esc(fp(r.store*it.f,it))}${r.front?' · หน้างาน '+esc(fp(r.front*it.f,it)):''}${r.sc?' · นับ '+dm(r.sc):''}</small></div></div>`});
+      html=`<div class="cards">${html}</div>`;
+    }else{
+      const wl=dash.W.map((w,i)=>`เบิก ${i+1} สัปดาห์ก่อน<span class="sub">${dm(w[0])}–${dm(w[1])}</span>`);
+      html=`<table id="dt"><thead><tr><th>สินค้า</th><th>หน่วย</th><th>คลัง</th><th>หน้างาน</th><th>คงเหลือรวม</th><th>Min</th><th>Max</th><th>สถานะ</th><th>แนะนำสั่ง</th>${wl.map(w=>`<th>${w}</th>`).join('')}<th>ราคา/หน่วยใหญ่</th><th>มูลค่า</th></tr></thead><tbody>`+
+      rows.map(r=>`${r.it.g!==last?(last=r.it.g,`<tr class="cat grp"><td colspan="15">${esc(secNo(r.it.g))} <small style="font-weight:400">(${gsum(r.it.g)})</small></td></tr>`):''}<tr class="r-${r.st}"><td class="nm">${esc(r.it.n)} <button class="ued" data-e="${esc(r.c)}" title="แก้ Supplier / หน่วย / หมวด / ราคา">✏️</button><span class="cd">${esc(r.c)} · ${esc(r.it.o)} · ห้อง${esc(r.it.r)}${r.it.s?' · '+esc(r.it.s):''}</span></td><td>${unitLbl(r.it)}</td>
       <td class="num">${fmt(r.store)}</td><td class="num">${fmt(r.front)}</td><td class="num"><b>${fmt(r.total)}</b>${two(r.it)?`<span class="sub">${esc(r.txt)}</span>`:''}</td>
       <td class="num">${r.min==null?'–':fmt(r.min)}</td><td class="num">${r.max==null?'–':fmt(r.max)+(r.maxSim?'<span class="sim">*</span>':'')}</td>
-      <td><span class="pill p-${r.st}">${lbl[r.st]}</span></td><td class="ord">${r.order?fmt(r.order):''}</td>
-      ${r.w.map((v,i)=>`<td class="num">${dash.validW[i]?fmt(v):'–'}</td>`).join('')}</tr>`).join(''):'<tr><td colspan="13" class="empty">ไม่มีรายการ</td></tr>'};
-  $('#main').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{dashFilter=b.dataset.f;renderDash()});
-  $('#dq').oninput=draw;$('#dcat').onchange=draw;$('#dsup').onchange=e=>{supF=e.target.value;renderDash()};
-  $('#dtb').addEventListener('click',e=>{const b=e.target.closest('.ued');if(b)unitDlg(itemBy(b.dataset.e))});$('#dref').onclick=()=>renderDash(true);
-  $('#dpr').onclick=()=>printHTML(`<h2>Dashboard สต็อก — โอชิเน ปลวกแดง (${dmy(dash.today)})</h2>`+$('#dt').outerHTML.replace(/<span class="sub">/g,'<br><span>'));
+      <td><span class="pill p-${r.st}">${r.st==='nomin'?'ไม่มี Min':lbl[r.st]}</span></td><td class="ord">${r.order?fmt(r.order):''}</td>
+      ${r.w.map((v,i)=>`<td class="num">${dash.validW[i]?fmt(v):'–'}</td>`).join('')}
+      <td class="num">${r.pu==null?'–':money(Math.round(r.pu*r.it.f*100)/100)}<span class="sub">${r.pd?'รับ '+dm(r.pd):r.pu!=null?'ราคาตั้งค่า':''}</span></td><td class="num">${valTxt(r)}</td></tr>`).join('')+'</tbody></table>';
+    }
+    $('#dbody').innerHTML=html};
   draw();
+  $('#main').querySelectorAll('.chip,.kpi[data-f]').forEach(b=>b.onclick=()=>{dashFilter=b.dataset.f;renderDash()});
+  $('#dq').oninput=e=>{dashQ=e.target.value;draw()};
+  $('#dcat').onchange=e=>{dashCat=e.target.value;renderDash()};$('#droom').onchange=e=>{dashRoom=e.target.value;renderDash()};
+  $('#dsup').onchange=e=>{supF=e.target.value;renderDash()};
+  $('#main').querySelectorAll('.seg button[data-m]').forEach(b=>b.onclick=()=>{dashMode=b.dataset.m;store('stock_dmode',dashMode);renderDash()});
+  $('#dbody').addEventListener('click',e=>{const b=e.target.closest('.ued');if(b)unitDlg(itemBy(b.dataset.e))});$('#dref').onclick=()=>renderDash(true);
+  $('#dpr').onclick=()=>{const m=dashMode;dashMode='table';draw();printHTML(`<h2>Dashboard สต็อก — โอชิเน ปลวกแดง (${dmy(dash.today)}) · มูลค่าสต็อก ฿${money(Math.round(tv))}</h2>`+$('#dt').outerHTML.replace(/<span class="sub">/g,'<br><span>').replace(/<button[^>]*>✏️<\/button>/g,''));dashMode=m;draw()};
 }
 window.addEventListener('beforeunload',e=>{if(view!=='order'&&hasDraft()){e.preventDefault();e.returnValue=''}});
 boot();
