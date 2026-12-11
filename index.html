@@ -166,7 +166,7 @@ tr.r-low td{background:#fff5f5}tr.r-over td{background:#fffbea}
 </head>
 <body>
 <header>
-  <h1>📦 สต็อก โอชิเน ปลวกแดง <small style="font-size:11px;font-weight:400;opacity:.6">เว็บรุ่น 12/12 00:50</small></h1>
+  <h1>📦 สต็อก โอชิเน ปลวกแดง <small style="font-size:11px;font-weight:400;opacity:.6">เว็บรุ่น 12/12 01:10</small></h1>
   <nav id="nav">
     <button data-v="home" class="on">🏠 หน้าแรก</button>
     <button data-v="issue">📝 เบิกของ</button>
@@ -496,6 +496,19 @@ async function wasteReport(tabs){
   $('#wpr').onclick=()=>printHTML(`<h2>สูญเสีย (Waste) — โอชิเน ปลวกแดง</h2>`+$('#wdet').innerHTML.replace(/<details[^>]*>/,'').replace('</details>',''));
 }
 
+/* ===== นับหน้างาน: เก็บใบนับทุกแผนกไว้ในเครื่อง → เปิดทันที แล้วอัปเดตเบื้องหลัง ===== */
+const monOf=k=>{const d=new Date(k+'T12:00:00Z'),w=(d.getUTCDay()+6)%7;d.setUTCDate(d.getUTCDate()-w);return d.toISOString().slice(0,10)};
+const frontFresh={};
+function frontCacheGet(k){try{const o=JSON.parse(localStorage.getItem('stock_front')||'{}');return o[monOf(k)]||null}catch(e){return null}}
+function frontCachePut(k,v){try{const o=JSON.parse(localStorage.getItem('stock_front')||'{}'),m=monOf(k);Object.keys(o).forEach(x=>{if(x!==m&&x!==monOf(D.today))delete o[x]});o[m]=v;localStorage.setItem('stock_front',JSON.stringify(o))}catch(e){}}
+let frontBusy=null;
+async function frontFetch(k,wait){
+  const m=monOf(k);frontFresh[m]=1;
+  const job=frontBusy=call('getFront',{all:1,date:k}).then(r=>{frontCachePut(k,r);
+    if(!wait&&view==='front'&&sel&&!hasDraft()&&!$('#ov').classList.contains('show')&&monOf($('#date').value||D.today)===m){front=null;render(true)}}).catch(e=>{frontFresh[m]=0;if(wait)throw e});
+  return wait?job:null;
+}
+
 /* ===== เลือกแผนก ===== */
 function renderPicker(kind){
   const n=i=>D.items.filter(x=>x.d[i]).length;
@@ -505,6 +518,7 @@ function renderPicker(kind){
       :`<button class="big" data-d="${i}">นับ${d}<small>ยกมา · เข้า · ออก · เหลือ</small></button>`}
   </div></div>`).join('')}</div>`;
   $('#main').querySelectorAll('.big').forEach(b=>b.onclick=()=>{sel={di:+b.dataset.d,round:b.dataset.r||''};draft={};issueRoom='ทั้งหมด';front=null;render()});
+  if(kind==='front'){const k=$('#date').value||D.today;if(!frontFresh[monOf(k)])frontFetch(k)}
 }
 
 /* ===== ตารางรายการ (ใช้ร่วมกัน) ===== */
@@ -583,7 +597,7 @@ function renderIssue(){
     $('#mNo').onclick=closeModal;
     $('#mOk').onclick=async()=>{$('#mOk').disabled=true;$('#mOk').textContent='กำลังบันทึก…';
       const p={date,user,payer,dept:D.depts[di],round:sel.round,lines:L};
-      try{const r=await call('saveIssue',p);D.bal=r.bal;dash=null;
+      try{const r=await call('saveIssue',p);D.bal=r.bal;dash=null;Object.keys(frontFresh).forEach(k=>frontFresh[k]=0);
         const doc={no:r.tk,date,dept:p.dept,round:p.round,user,payer,lines:L.map(l=>{const it=itemBy(l.code);return [l.code,it.n,l.qty,it.iu]})};
         draft={};
         modal(`<h3>บันทึกใบเบิกแล้ว ✓</h3><div style="text-align:center">เลขที่ใบเบิก</div><div class="big-no">TK ${esc(r.tk)}</div>
@@ -641,8 +655,11 @@ async function renderFront(){
   const lines=()=>Object.entries(draft.left||{}).filter(([c,v])=>valOk(v)&&itemBy(c)).map(([c,v])=>({code:c,left:Number(v)}));
   const foot=()=>footer(lines().length,'บันทึกยอดนับ',save);
   if(!front||front.date!==date||front.di!==di){
-    $('#main').innerHTML='<div class="empty">กำลังโหลดใบนับ…</div>';
-    try{const r=await call('getFront',{dept:D.depts[di],date});front={...r,date,di}}catch(e){if(!fail(e,renderFront))$('#main').innerHTML='<div class="empty">โหลดไม่สำเร็จ: '+esc(e.message||e)+'</div>';return}
+    const FC=frontCacheGet(date);
+    if(FC&&FC.depts[D.depts[di]]){front={days:FC.days,rows:FC.depts[D.depts[di]],date,di};if(!frontFresh[monOf(date)])frontFetch(date)}
+    else{$('#main').innerHTML='<div class="empty">กำลังโหลดใบนับ…</div>';
+      try{await frontFetch(date,true);const F=frontCacheGet(date);front={days:F.days,rows:F.depts[D.depts[di]]||{},date,di}}
+      catch(e){if(!fail(e,renderFront))$('#main').innerHTML='<div class="empty">โหลดไม่สำเร็จ: '+esc(e.message||e)+'</div>';return}}
   }
   const items=D.items.filter(x=>x.d[di]),ix=front.days.indexOf(date);
   const st=c=>(front.rows[c]||[])[ix]||[0,0,null,null];
@@ -679,7 +696,9 @@ async function renderFront(){
       <div class="acts"><button class="btn" id="mNo">แก้ไข</button><button class="btn pri" id="mOk">ยืนยันบันทึก</button></div>`);
     $('#mNo').onclick=closeModal;
     $('#mOk').onclick=async()=>{$('#mOk').disabled=true;$('#mOk').textContent='กำลังบันทึก…';
-      try{const r=await call('saveFront',{date,user,dept:D.depts[di],lines:L});D.bal=r.bal;dash=null;draft={};front=null;closeModal();toast(`บันทึกยอดนับแล้ว ${r.n} รายการ ✓`);render(true)}
+      try{const r=await call('saveFront',{date,user,dept:D.depts[di],lines:L});D.bal=r.bal;dash=null;draft={};
+        {const F=frontCacheGet(date),ix=F?F.days.indexOf(date):-1;if(F&&ix>=0){const R=F.depts[D.depts[di]]=F.depts[D.depts[di]]||{};L.forEach(l=>{const a=(R[l.code]=R[l.code]||F.days.map(()=>[0,0,null,null]))[ix];a[3]=l.left;a[2]=Math.round((a[0]+a[1]-l.left)*1e4)/1e4});frontCachePut(date,F)}}
+        front=null;frontFresh[monOf(date)]=0;setTimeout(()=>frontFetch(date),1500);closeModal();toast(`บันทึกยอดนับแล้ว ${r.n} รายการ ✓`);render(true)}
       catch(e){closeModal();if(!fail(e,save))toast('บันทึกไม่สำเร็จ: '+(e.message||e),1)}};
   }
 }
