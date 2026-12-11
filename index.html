@@ -57,6 +57,11 @@ td input.filled{border-color:var(--grn);background:var(--grnbg)}
 td input.warn{border-color:var(--yel);background:var(--yelbg)}
 td input.price{width:90px;font-size:15px;background:#fff}
 .u1{display:inline-block;padding:4px 8px;background:#f1f3f5;border-radius:8px;font-weight:600;font-size:14px}
+.rbtns{display:flex;gap:8px;margin-left:auto}
+.rbtn{font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:76px;padding:6px 10px;border:2px solid var(--rc);border-radius:12px;background:#fff;color:var(--rc);font-weight:700;line-height:1.15}
+.rbtn .ic{font-size:24px}
+.rbtn small{font-size:12px;font-weight:600;opacity:.8}
+.rbtn.on{background:var(--rc);color:#fff}
 .ued{border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 7px;cursor:pointer;font-size:13px}
 .ued:hover{background:#eef1f6}
 .usel{font:inherit;font-size:14px;padding:6px;border:1px solid #cfd4dc;border-radius:8px;background:#fff;max-width:130px}
@@ -113,6 +118,20 @@ tr.r-low td{background:#fff5f5}tr.r-over td{background:#fffbea}
 #load{position:fixed;inset:0;background:rgba(255,255,255,.75);display:flex;align-items:center;justify-content:center;z-index:70;font-weight:600;font-size:18px;text-align:center;padding:20px}
 .empty{padding:30px;text-align:center;color:var(--mut)}
 #print{display:none}
+.hello{font-size:22px;font-weight:700;margin:4px 0 12px}.hello span{display:block;font-size:15px;font-weight:400;color:var(--mut)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.tile{display:grid;grid-template-columns:48px 1fr;column-gap:10px;align-items:center;text-align:left;font:inherit;background:#fff;border:0;border-left:8px solid var(--c);border-radius:16px;padding:16px 18px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.tile:active{transform:scale(.98)}.tile .ic{font-size:34px;line-height:1;grid-row:span 2}.tile .tt{font-size:22px;font-weight:700;color:var(--c)}.tile .ds{font-size:14.5px;color:var(--mut)}
+.alertbar{display:block;width:100%;text-align:left;font:inherit;font-size:17px;background:var(--redbg);color:#a61e1e;border:2px solid #ffa8a8;border-radius:12px;padding:12px 14px;margin-bottom:12px;cursor:pointer}
+.okbar{background:var(--grnbg);color:#087f5b;border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:17px}
+.seg{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}.seg button{font:inherit;font-size:16px;padding:9px 16px;border-radius:22px;border:1px solid var(--line);background:#fff;cursor:pointer}.seg button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.legend{font-size:13.5px;color:var(--mut);margin:0 0 10px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:8px}
+.chd{grid-column:1/-1;font-weight:700;color:var(--navy);margin:10px 0 0;font-size:16px;border-bottom:2px solid var(--line);padding-bottom:3px}
+.ccard{display:flex;justify-content:space-between;gap:10px;background:#fff;border-radius:12px;padding:11px 13px;border-left:7px solid var(--gry)}
+.ccard.s-low{border-left-color:var(--red);background:#fff5f5}.ccard.s-ok,.ccard.s-over{border-left-color:var(--grn)}
+.ccard .cn{font-weight:600;font-size:16px}.ccard small{display:block;font-weight:400;font-size:12.5px;color:var(--mut)}
+.ccard .cq{text-align:right;min-width:120px}.ccard .cq b{font-size:20px;display:block}.ccard.s-low .cq b{color:var(--red)}
 @media (max-width:760px){.meta{margin-left:0}td input{width:70px}nav button{padding:8px 10px;font-size:14px}}
 @media print{
   body{background:#fff;font-size:12px}
@@ -132,14 +151,16 @@ tr.r-low td{background:#fff5f5}tr.r-over td{background:#fffbea}
 </head>
 <body>
 <header>
-  <h1>📦 สต็อก โอชิเน ปลวกแดง <small style="font-size:11px;font-weight:400;opacity:.6">เว็บรุ่น 07/12 01:55</small></h1>
+  <h1>📦 สต็อก โอชิเน ปลวกแดง <small style="font-size:11px;font-weight:400;opacity:.6">เว็บรุ่น 11/12 19:00</small></h1>
   <nav id="nav">
-    <button data-v="issue" class="on">ใบเบิก</button>
-    <button data-v="front">นับหน้างาน</button>
-    <button data-v="store">นับคลัง</button>
-    <button data-v="order">สั่งซื้อ</button>
-    <button data-v="recv">รับเข้า</button>
-    <button data-v="dash">Dashboard</button>
+    <button data-v="home" class="on">🏠 หน้าแรก</button>
+    <button data-v="check">🔍 เช็คของ</button>
+    <button data-v="issue">📝 เบิกของ</button>
+    <button data-v="recv">📥 รับของ</button>
+    <button data-v="store">🔢 นับคลัง</button>
+    <button data-v="front">🍽 นับหน้างาน</button>
+    <button data-v="order">🛒 สั่งซื้อ</button>
+    <button data-v="dash">📊 สรุป</button>
   </nav>
   <div class="meta">
     <label>วันที่</label><input type="date" id="date">
@@ -160,7 +181,7 @@ const API_URL='https://script.google.com/macros/s/AKfycbyTzbA7r9tFj1Nv8_tghBQ3SN
 const COLORS=['var(--hk)','var(--ss)','var(--st)','var(--sv)'];
 const ROOMC={'แห้ง':'var(--dry)','แช่เย็น':'var(--chill)','แช่แข็ง':'var(--frz)'};
 const ROOMI={'แห้ง':'📦','แช่เย็น':'❄️','แช่แข็ง':'🧊'};
-let recvSup='',recvOnlySup=true,supF='',D=null,view='issue',sel=null,draft={},dash=null,dashFilter='all',front=null,frontMode='day',storeRoom='แห้ง',orderRoom='แห้ง',onlyNeed=false;
+let issueRoom='ทั้งหมด',recvSup='',recvOnlySup=true,supF='',D=null,view='home',chkSt='all',chkRoom='ทั้งหมด',chkQ='',sel=null,draft={},dash=null,dashFilter='all',front=null,frontMode='day',storeRoom='แห้ง',orderRoom='แห้ง',onlyNeed=false;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=n=>{if(n==null||n==='')return '';const v=Math.round(Number(n)*100)/100;return v.toLocaleString('th-TH',{maximumFractionDigits:2})};
@@ -184,8 +205,10 @@ function call(fn,arg){
     :fetch(url,{method:'POST',body:JSON.stringify({action:fn,pin:pin,payload:arg})});
   return req.catch(err=>{const e=new Error('เชื่อมต่อระบบไม่ได้ ('+err.message+')');e.net=true;throw e})
     .then(r=>r.text()).then(t=>{let j;try{j=JSON.parse(t)}catch(x){const e=new Error('ลิงก์ไม่ได้ตอบกลับเป็นข้อมูลระบบ (อาจเป็นหน้าล็อกอิน Google หรือลิงก์ผิด)');e.net=true;throw e}
-      if(j.ok)return j.data;const e=new Error(j.error==='PIN'?'PIN ไม่ถูกต้อง':/^ไม่รู้จักคำสั่ง/.test(j.error||'')?'ระบบหลังบ้าน (Code.gs) ยังเป็นเวอร์ชันเก่า — วาง Code.gs ล่าสุดใน Apps Script แล้ว Deploy → Manage deployments → ✏️ → New version':j.error);e.pin=j.error==='PIN';throw e});
+      if(j.ok){if(!READ[fn]&&fn!=='syncSheets'&&!/^get/.test(fn))syncLater();return j.data}const e=new Error(j.error==='PIN'?'PIN ไม่ถูกต้อง':/^ไม่รู้จักคำสั่ง/.test(j.error||'')?'ระบบหลังบ้าน (Code.gs) ยังเป็นเวอร์ชันเก่า — วาง Code.gs ล่าสุดใน Apps Script แล้ว Deploy → Manage deployments → ✏️ → New version':j.error);e.pin=j.error==='PIN';throw e});
 }
+// หลังบันทึก: สั่งอัปเดตแท็บรายงานในชีตตามหลัง (ไม่ต้องรอ) — รวบหลายครั้งเป็นครั้งเดียว
+let _sy=null;function syncLater(){clearTimeout(_sy);_sy=setTimeout(()=>call('syncSheets').catch(()=>{}),2500)}
 function toast(msg,err){const t=$('#toast');t.textContent=msg;t.className=err?'err':'';t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',err?5000:2600)}
 function loading(on,msg){const l=$('#load');l.textContent=msg||'กำลังโหลดข้อมูล…';l.style.display=on?'flex':'none'}
 function modal(html,wide){$('#modal').innerHTML=html;$('#modal').classList.toggle('wide',!!wide);$('#ov').classList.add('show')}
@@ -256,7 +279,8 @@ function roomItems(room){const so=D.secs||[],ix=(a,v)=>{const i=a.indexOf(v);ret
   return D.items.map((x,i)=>[x,i]).filter(([x])=>room===ALLR||x.r===room)
     .sort((a,b)=>(room===ALLR?ix(ROOMS3,a[0].r)-ix(ROOMS3,b[0].r):0)||ix(so,a[0].g)-ix(so,b[0].g)||a[1]-b[1]).map(x=>x[0])}
 const roomKey=room=>x=>room===ALLR?roomLbl(x.r)+' · '+x.g:x.g;
-function roomChips(cur,extra){return `<div class="chips">${ROOMS3.concat([ALLR]).map(r=>`<button class="chip ${cur===r?'on':''}" data-r="${r}"><span>${ROOMI[r]||'🗂'} ${roomLbl(r)}</span><b>${D.items.filter(x=>r===ALLR||x.r===r).length}${extra?extra(r):''}</b></button>`).join('')}</div>`}
+function roomChips(cur,extra){return `<div class="chips">${ROOMS3.concat([ALLR]).map(r=>`<button class="chip ${cur===r?'on':''}" data-r="${r}"><span>${ROOMI[r]||'🗂'} ${roomLbl(r)}</span><b>${D.items.filter(x=>(r===ALLR||x.r===r)&&supOk(x)).length}${extra?extra(r):''}</b></button>`).join('')}</div>${supBanner()}`}
+function supBanner(){return supF?`<div class="flag" style="display:flex;align-items:center;gap:10px;margin:-4px 0 10px">กำลังกรองเฉพาะ Supplier: <b>${esc(supF==='__none'?'ยังไม่ระบุ':supF)}</b> — แสดงไม่ครบทุกรายการ<button class="btn" onclick="supF='';render(true)">แสดงทุก Supplier</button></div>`:''}
 function sortItems(){if(!D||!D.items)return;const fo=D.forms||[],so=D.secs||[],ix=(a,v)=>{const i=a.indexOf(v);return i<0?99:i};
   D.items=D.items.map((x,i)=>[x,i]).sort((a,b)=>ix(fo,a[0].o)-ix(fo,b[0].o)||ix(so,a[0].g)-ix(so,b[0].g)||a[1]-b[1]).map(x=>x[0])}
 function initUI(){sortItems();
@@ -294,18 +318,69 @@ $('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
   if(view!=='order'&&hasDraft()&&!confirm('มีข้อมูลที่กรอกไว้ยังไม่บันทึก ต้องการออกจากหน้านี้?'))return;
   draft={};view=b.dataset.v;sel=null;front=null;
   if(view==='order')draft=loadOrderDraft();
+  if(view==='check'){chkSt='all';chkQ=''}
   document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x===b));render()});
 function hasDraft(){return Object.values(draft).some(o=>o&&typeof o==='object'&&Object.values(o).some(v=>v!==''&&v!=null))}
 let refreshVisible=()=>{};
 function render(keepScroll){
   const y=window.scrollY;setHH();$('#foot').style.display='none';refreshVisible=()=>{};
-  if(view==='issue')sel?renderIssue():renderPicker('issue');
+  if(view==='home')renderHome();
+  else if(view==='check')renderCheck();
+  else if(view==='issue')sel?renderIssue():renderPicker('issue');
   else if(view==='front')sel?renderFront():renderPicker('front');
   else if(view==='store')renderStore();
   else if(view==='order')renderOrder();
   else if(view==='recv')renderRecv();
   else renderDash();
   window.scrollTo(0,keepScroll?y:0);
+}
+
+/* ===== หน้าแรก (เมนูใหญ่ สำหรับพนักงาน) ===== */
+function goView(v,opt){draft={};view=v;sel=null;front=null;if(v==='order')draft=loadOrderDraft();Object.assign(window,opt||{});
+  document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));render()}
+const TILES=[
+  ['check','🔍','เช็คของ','ดูว่าของแต่ละอย่างเหลือเท่าไร ต้องสั่งหรือยัง','#1971c2'],
+  ['issue','📝','เบิกของ','เอาของออกจากคลังไปใช้ที่ครัว/หน้าร้าน (เช้า · บ่าย · ด่วน)','#d9480f'],
+  ['recv','📥','รับของ','ของมาส่ง → กรอกจำนวนที่ได้รับเข้าคลัง','#2b8a3e'],
+  ['store','🔢','นับคลัง','นับของที่เหลือในห้องเก็บ แล้วกรอกตามจริง','#a87b2f'],
+  ['front','🍽','นับหน้างาน','ตอนปิดร้าน นับของที่เหลือในครัว/บาร์','#7048e8'],
+  ['order','🛒','สั่งซื้อ','ทำใบสั่งของ (ระบบแนะนำจำนวนให้)','#1f3864'],
+  ['dash','📊','สรุป (ผู้จัดการ)','ตารางสรุปทั้งหมด · ยอดเบิกรายสัปดาห์','#495057']];
+function renderHome(){
+  if(!dash)dash=dashLocal();
+  const low=dash.rows.filter(r=>r.st==='low').length,u=$('#user').value.trim();
+  $('#main').innerHTML=`<div class="hello">สวัสดี${u?' คุณ'+esc(u):''} 👋 <span>วันนี้ ${dayName(D.today)} ${dmy(D.today)} · อยากทำอะไร? กดปุ่มด้านล่างได้เลย</span></div>
+    ${low?`<button class="alertbar" id="lowbtn">🔴 มีของใกล้หมด/ต้องสั่ง <b>${low}</b> รายการ — กดดู</button>`:'<div class="okbar">🟢 ของทุกอย่างยังพอ</div>'}
+    ${u?'':'<div class="flag" style="margin:0 0 12px">ก่อนบันทึก ใส่ชื่อของคุณที่ช่อง "ผู้บันทึก" ด้านบนก่อนนะ</div>'}
+    <div class="tiles">${TILES.map(t=>`<button class="tile" data-v="${t[0]}" style="--c:${t[4]}"><span class="ic">${t[1]}</span><span class="tt">${t[2]}</span><span class="ds">${t[3]}</span></button>`).join('')}</div>`;
+  $('#main').querySelectorAll('.tile').forEach(b=>b.onclick=()=>goView(b.dataset.v));
+  const lb=$('#lowbtn');if(lb)lb.onclick=()=>goView('check',{chkSt:'low'});
+}
+
+/* ===== เช็คของ (ดูอย่างเดียว ไม่ต้องกรอก) ===== */
+function renderCheck(){
+  if(!dash)dash=dashLocal();
+  const R=Object.fromEntries(dash.rows.map(r=>[r.c,r]));
+  const all=roomItems(chkRoom).filter(x=>R[x.c]&&supOk(x));
+  const cnt=k=>all.filter(x=>k==='all'||R[x.c].st===k||(k==='ok'&&R[x.c].st==='over')).length;
+  const ST={low:['🔴','ต้องสั่ง'],ok:['🟢','พอ'],over:['🟢','เยอะ'],nomin:['⚪','ยังไม่ตั้งขั้นต่ำ']};
+  $('#main').innerHTML=`${roomChips(chkRoom)}
+    <div class="bar" style="--c:#1971c2"><span class="ttl">🔍 เช็คของคงเหลือ</span><input type="search" id="q" placeholder="พิมพ์ชื่อของ เช่น แซลมอน, โชยุ" value="${esc(chkQ)}"></div>
+    <div class="seg">${[['all','ทั้งหมด'],['low','🔴 ต้องสั่ง'],['ok','🟢 พอ']].map(([k,l])=>`<button data-k="${k}" class="${chkSt===k?'on':''}">${l} <b>${cnt(k)}</b></button>`).join('')}</div>
+    <div class="legend">ตัวเลขใหญ่ = ของที่เหลือทั้งหมด (คลัง + หน้างาน) · 🔴 = เหลือถึงขั้นต่ำแล้ว ควรสั่ง</div>
+    <div class="cards" id="cards"></div>`;
+  const draw=()=>{let html='',last=null;
+    all.filter(x=>fuzzy(chkQ,x.n+' '+x.c)&&(chkSt==='all'||R[x.c].st===chkSt||(chkSt==='ok'&&R[x.c].st==='over'))).forEach(it=>{
+      const r=R[it.c],k=roomKey(chkRoom)(it),st=ST[r.st]||ST.nomin;
+      if(k!==last){html+=`<div class="chd">${esc(k)}</div>`;last=k}
+      html+=`<div class="ccard s-${r.st}"><div class="cn">${esc(it.n)}<small>${esc(it.c)} · ${ROOMI[it.r]||''} ${esc(it.r)}</small></div>
+        <div class="cq"><b>${esc(r.txt)}</b><small>${st[0]} ${st[1]}${r.min!=null?' · ขั้นต่ำ '+fmt(r.min)+' '+esc(it.ru):''}</small>
+        <small>คลัง ${esc(fp(r.store*it.f,it))}${r.front?' · หน้างาน '+esc(fp(r.front*it.f,it)):''}${r.sc?' · นับล่าสุด '+dm(r.sc):''}</small></div></div>`});
+    $('#cards').innerHTML=html||'<div class="empty">ไม่พบรายการ — ลองพิมพ์ชื่อสั้นลง</div>'};
+  draw();
+  $('#q').oninput=e=>{chkQ=e.target.value;draw()};
+  $('#main').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{chkRoom=b.dataset.r;renderCheck()});
+  $('#main').querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{chkSt=b.dataset.k;renderCheck()});
 }
 
 /* ===== เลือกแผนก ===== */
@@ -316,7 +391,7 @@ function renderPicker(kind){
     ${kind==='issue'?D.rounds.map(r=>`<button class="big" data-d="${i}" data-r="${r}">${r}</button>`).join('')
       :`<button class="big" data-d="${i}">นับ${d}<small>ยกมา · เข้า · ออก · เหลือ</small></button>`}
   </div></div>`).join('')}</div>`;
-  $('#main').querySelectorAll('.big').forEach(b=>b.onclick=()=>{sel={di:+b.dataset.d,round:b.dataset.r||''};draft={};front=null;render()});
+  $('#main').querySelectorAll('.big').forEach(b=>b.onclick=()=>{sel={di:+b.dataset.d,round:b.dataset.r||''};draft={};issueRoom='ทั้งหมด';front=null;render()});
 }
 
 /* ===== ตารางรายการ (ใช้ร่วมกัน) ===== */
@@ -352,7 +427,9 @@ function needUser(){const u=$('#user').value.trim();if(!u){toast('กรุณ�
 
 /* ===== 1) ใบเบิก ===== */
 function renderIssue(){
-  const di=sel.di,c=COLORS[di],items=sortRoom(D.items.filter(x=>x.d[di]));
+  const di=sel.di,c=COLORS[di],mine=D.items.filter(x=>x.d[di]),items=sortRoom(mine.filter(x=>issueRoom==='ทั้งหมด'||x.r===issueRoom));
+  const RB=[['ทั้งหมด','🗂','ทั้งหมด'],['แห้ง','📦','แห้ง'],['แช่เย็น','❄️','เย็น'],['แช่แข็ง','🧊','แข็ง']];
+  const roomBtns=`<div class="rbtns">${RB.map(([r,ic,l])=>`<button class="rbtn ${issueRoom===r?'on':''}" data-room="${r}" style="--rc:${ROOMC[r]||'var(--navy)'}"><span class="ic">${ic}</span><span>${l}</span><small>${mine.filter(x=>r==='ทั้งหมด'||x.r===r).length}</small></button>`).join('')}</div>`;
   const row=(it,i)=>{const q=(draft.qty||{})[it.c]||'';
     return `<tr data-c="${esc(it.c)}" data-s="${esc(it.n+' '+it.c)}"><td class="no">${i}</td><td class="nm">${esc(it.n)}<span class="cd">${esc(it.c)}</span></td>
     <td><span class="u1">${esc(it.iu)}</span></td><td class="num v">${fmt(bal(it.c).s)}${two(it)?`<span class="sub">${esc(fp(bal(it.c).s,it))}</span>`:''}</td>
@@ -366,7 +443,7 @@ function renderIssue(){
     <div class="bar" style="--c:${c}"><button class="btn" id="back">← เปลี่ยนแผนก</button>
       <input type="search" id="q" placeholder="🔍 ค้นหารหัสหรือชื่อ (พิมพ์ไม่ครบก็เจอ)">
       <label style="font-size:14px;white-space:nowrap"><input type="checkbox" id="only"> เฉพาะที่กรอก</label>
-      <button class="btn add" id="addBtn">+ เพิ่มรายการอื่น</button></div>
+      <button class="btn add" id="addBtn">+ เพิ่มรายการอื่น</button>${roomBtns}</div>
     <p class="hint">เบิกเป็นหน่วยเศษ · "คลังมี" = ยอดสต็อกหลังบ้าน · "หน้างาน" = ของที่แผนกมีอยู่ (นับล่าสุด + เบิกเพิ่ม)</p>
     <table><thead><tr><th>#</th><th>รายการ</th><th>หน่วย</th><th>คลังมี</th><th>หน้างาน</th><th>จำนวนเบิก</th></tr></thead>
     <tbody id="tb">${groupRows(items,x=>x.r,roomHead,row,6)}</tbody></table>
@@ -381,6 +458,7 @@ function renderIssue(){
   wireTable(tb,upd);tb.querySelectorAll('input[data-k]').forEach(i=>{if(i.value)upd(i.closest('tr'),i)});
   const f=()=>filterTable(tb,$('#q').value,$('#only').checked);$('#q').oninput=f;$('#only').onchange=f;
   $('#addBtn').onclick=$('#addBtn2').onclick=()=>addDlg(di);
+  $('#main').querySelectorAll('.rbtn').forEach(b=>b.onclick=()=>{issueRoom=b.dataset.room;render(true)});
   foot();
   function save(){
     const L=lines(),user=needUser(),date=$('#date').value,payer=$('#payer').value.trim();if(!user||!date)return;
@@ -903,12 +981,12 @@ async function renderDash(force){
   if(!dash||force){$('#main').innerHTML='<div class="empty">กำลังคำนวณ…</div>';
     dash=dashLocal()}
   const R=dash.rows.map(r=>({...r,it:itemBy(r.c)})).filter(r=>r.it);
-  const cnt={all:R.length,low:0,over:0,ok:0,nomin:0};R.forEach(r=>cnt[r.st]++);
+  const RS=R.filter(r=>supOk(r.it)),cnt={all:RS.length,low:0,over:0,ok:0,nomin:0};RS.forEach(r=>cnt[r.st]++);
   const chip=(k,l,cls)=>`<button class="chip ${dashFilter===k?'on':''}" data-f="${k}"><span class="${cls}">${l}</span><b class="${cls}">${cnt[k]}</b></button>`;
   const cats=[...new Set(R.map(r=>r.it.o+' · '+r.it.g))];
   const lbl={low:'ต้องสั่ง',over:'เกิน Max',ok:'ปกติ',nomin:'ไม่มี Min'};
   const wl=dash.W.map((w,i)=>`เบิก ${i+1} สัปดาห์ก่อน<span class="sub">${dm(w[0])}–${dm(w[1])}</span>`);
-  $('#main').innerHTML=`<div class="chips">${chip('all','ทั้งหมด','')}${chip('low','ต้องสั่ง','c-low')}${chip('over','เกิน Max','c-over')}${chip('ok','ปกติ','c-ok')}${chip('nomin','ยังไม่ตั้ง Min','c-nomin')}</div>
+  $('#main').innerHTML=`<div class="chips">${chip('all','ทั้งหมด','')}${chip('low','ต้องสั่ง','c-low')}${chip('over','เกิน Max','c-over')}${chip('ok','ปกติ','c-ok')}${chip('nomin','ยังไม่ตั้ง Min','c-nomin')}</div>${supBanner()}
     <div class="bar">${supSelect('dsup')}<input type="search" id="dq" placeholder="🔍 ค้นหารหัสหรือชื่อ"><select id="dcat"><option value="">ทุกหมวด</option>${cats.map(g=>`<option>${esc(g)}</option>`).join('')}</select>
       <button class="btn" id="dref">↻ อัปเดต</button><button class="btn" id="dpr">🖨 พิมพ์</button></div>
     <p class="hint">หน่วยใหญ่ · คงเหลือรวม = คลังหลังบ้าน + หน้างาน · เบิกแต่ละช่อง = ยอดรวมของสัปดาห์นั้น (บล็อก 7 วัน ครบ 7 วันแล้วเลื่อนเป็นสัปดาห์ที่ 2) · <span class="sim">*</span> Max จำลอง · ข้อมูล ณ ${dm(dash.today)}</p>
@@ -922,7 +1000,7 @@ async function renderDash(force){
       <td><span class="pill p-${r.st}">${lbl[r.st]}</span></td><td class="ord">${r.order?fmt(r.order):''}</td>
       ${r.w.map((v,i)=>`<td class="num">${dash.validW[i]?fmt(v):'–'}</td>`).join('')}</tr>`).join(''):'<tr><td colspan="13" class="empty">ไม่มีรายการ</td></tr>'};
   $('#main').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{dashFilter=b.dataset.f;renderDash()});
-  $('#dq').oninput=draw;$('#dcat').onchange=draw;$('#dsup').onchange=e=>{supF=e.target.value;draw()};
+  $('#dq').oninput=draw;$('#dcat').onchange=draw;$('#dsup').onchange=e=>{supF=e.target.value;renderDash()};
   $('#dtb').addEventListener('click',e=>{const b=e.target.closest('.ued');if(b)unitDlg(itemBy(b.dataset.e))});$('#dref').onclick=()=>renderDash(true);
   $('#dpr').onclick=()=>printHTML(`<h2>Dashboard สต็อก — โอชิเน ปลวกแดง (${dmy(dash.today)})</h2>`+$('#dt').outerHTML.replace(/<span class="sub">/g,'<br><span>'));
   draw();
