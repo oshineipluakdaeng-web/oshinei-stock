@@ -166,14 +166,14 @@ tr.r-low td{background:#fff5f5}tr.r-over td{background:#fffbea}
 </head>
 <body>
 <header>
-  <h1>📦 สต็อก โอชิเน ปลวกแดง <small style="font-size:11px;font-weight:400;opacity:.6">เว็บรุ่น 12/12 00:30</small></h1>
+  <h1>📦 สต็อก โอชิเน ปลวกแดง <small style="font-size:11px;font-weight:400;opacity:.6">เว็บรุ่น 12/12 00:50</small></h1>
   <nav id="nav">
     <button data-v="home" class="on">🏠 หน้าแรก</button>
     <button data-v="issue">📝 เบิกของ</button>
-    <button data-v="recv">📥 รับของ</button>
-    <button data-v="store">🔢 นับคลัง</button>
     <button data-v="front">🍽 นับหน้างาน</button>
+    <button data-v="store">🔢 นับคลัง</button>
     <button data-v="order">🛒 สั่งซื้อ</button>
+    <button data-v="recv">📥 รับของเข้า</button>
     <button data-v="waste">🗑 สูญเสีย</button>
     <button data-v="dash">📊 Dashboard</button>
   </nav>
@@ -220,7 +220,7 @@ function call(fn,arg){
     :fetch(url,{method:'POST',body:JSON.stringify({action:fn,pin:pin,payload:arg})});
   return req.catch(err=>{const e=new Error('เชื่อมต่อระบบไม่ได้ ('+err.message+')');e.net=true;throw e})
     .then(r=>r.text()).then(t=>{let j;try{j=JSON.parse(t)}catch(x){const e=new Error('ลิงก์ไม่ได้ตอบกลับเป็นข้อมูลระบบ (อาจเป็นหน้าล็อกอิน Google หรือลิงก์ผิด)');e.net=true;throw e}
-      if(j.ok){if(!READ[fn]&&fn!=='syncSheets'&&!/^get/.test(fn))syncLater();return j.data}const e=new Error(j.error==='PIN'?'PIN ไม่ถูกต้อง':/^ไม่รู้จักคำสั่ง/.test(j.error||'')?'ระบบหลังบ้าน (Code.gs) ยังเป็นเวอร์ชันเก่า — วาง Code.gs ล่าสุดใน Apps Script แล้ว Deploy → Manage deployments → ✏️ → New version':j.error);e.pin=j.error==='PIN';throw e});
+      if(j.ok){if(!READ[fn]&&!/^(syncSheets|saveWaste|deleteWaste)$/.test(fn)&&!/^get/.test(fn))syncLater();return j.data}const e=new Error(j.error==='PIN'?'PIN ไม่ถูกต้อง':/^ไม่รู้จักคำสั่ง/.test(j.error||'')?'ระบบหลังบ้าน (Code.gs) ยังเป็นเวอร์ชันเก่า — วาง Code.gs ล่าสุดใน Apps Script แล้ว Deploy → Manage deployments → ✏️ → New version':j.error);e.pin=j.error==='PIN';throw e});
 }
 // หลังบันทึก: สั่งอัปเดตแท็บรายงานในชีตตามหลัง (ไม่ต้องรอ) — รวบหลายครั้งเป็นครั้งเดียว
 let _sy=null;function syncLater(){clearTimeout(_sy);_sy=setTimeout(()=>call('syncSheets').catch(()=>{}),2500)}
@@ -354,13 +354,13 @@ function render(keepScroll){
 function goView(v,pre){draft={};view=v;sel=null;front=null;if(v==='order')draft=loadOrderDraft();if(v==='dash'){dashFilter='all';dashQ=''}if(pre)pre();
   document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));render()}
 const TILES=[
-  ['dash','📊','Dashboard / เช็คของ','ของแต่ละอย่างเหลือเท่าไร ต้องสั่งหรือยัง · มูลค่าสต็อก','#1971c2'],
   ['issue','📝','เบิกของ','เอาของออกจากคลังไปใช้ที่ครัว/หน้าร้าน (เช้า · บ่าย · ด่วน)','#d9480f'],
-  ['recv','📥','รับของ','ของมาส่ง → กรอกจำนวนที่ได้รับเข้าคลัง','#2b8a3e'],
-  ['store','🔢','นับคลัง','นับของที่เหลือในห้องเก็บ แล้วกรอกตามจริง','#a87b2f'],
   ['front','🍽','นับหน้างาน','ตอนปิดร้าน นับของที่เหลือในครัว/บาร์','#7048e8'],
+  ['store','🔢','นับคลัง','นับของที่เหลือในห้องเก็บ แล้วกรอกตามจริง','#a87b2f'],
   ['order','🛒','สั่งซื้อ','ทำใบสั่งของ (ระบบแนะนำจำนวนให้)','#1f3864'],
-  ['waste','🗑','สูญเสีย (Waste)','แล่/ตัดแต่งแล้วต้องทิ้งกี่กรัม · สรุปรายสัปดาห์ / รายเดือน','#c92a2a']];
+  ['recv','📥','รับของเข้า','ของมาส่ง → กรอกจำนวนที่ได้รับเข้าคลัง','#2b8a3e'],
+  ['waste','🗑','สูญเสีย (Waste)','แล่/ตัดแต่งแล้วต้องทิ้งกี่กรัม · สรุปรายสัปดาห์ / รายเดือน','#c92a2a'],
+  ['dash','📊','Dashboard / เช็คของ','ของแต่ละอย่างเหลือเท่าไร ต้องสั่งหรือยัง · มูลค่าสต็อก','#1971c2']];
 function renderHome(){
   if(!dash)dash=dashLocal();
   const low=dash.rows.filter(r=>r.st==='low').length,u=$('#user').value.trim();
@@ -379,11 +379,19 @@ const kDiff=(a,b)=>Math.round((new Date(a+'T12:00:00Z')-new Date(b+'T12:00:00Z')
 const wkOf=k=>{const a=D.W[0][0];return kAdd(a,Math.floor(kDiff(k,a)/7)*7)};
 const kg=g=>fmt(Math.round(g/10)/100);
 let WD=null,wasteQ='';
+// เร็ว: จำข้อมูลสูญเสียไว้ในเครื่อง แสดงทันที แล้วดึงล่าสุดเบื้องหลัง
+const saveWD=()=>{try{localStorage.setItem('stock_waste',JSON.stringify(WD))}catch(e){}};
+let wdFresh=false;
 async function loadWaste(tabs){
-  if(WD)return true;
-  try{WD=await call('getWaste',{from:kAdd(D.today,-200)});return true}
+  if(!WD){try{WD=JSON.parse(localStorage.getItem('stock_waste')||'null')}catch(e){}}
+  if(WD){if(!wdFresh)refreshWaste();return true}
+  try{WD=await call('getWaste',{from:kAdd(D.today,-200)});wdFresh=true;saveWD();return true}
   catch(e){if(!fail(e,renderWaste))$('#main').innerHTML=(tabs||'')+'<div class="empty">โหลดไม่สำเร็จ: '+esc(e.message||e)+'</div>';return false}
 }
+async function refreshWaste(){wdFresh=true;try{const n=await call('getWaste',{from:kAdd(D.today,-200)});WD=n;saveWD();if(view==='waste'&&!$('#ov').classList.contains('show'))render(true)}catch(e){wdFresh=false}}
+// เพิ่มแถวที่เพิ่งบันทึกเข้าข้อมูลในเครื่อง (ไม่ต้องโหลดใหม่)
+function addWasteLocal(rows){rows.forEach(r=>{WD.rows.push(r);let o=WD.names.find(x=>x.n===r[3]);
+  if(!o){o={n:r[3],c:r[2],u:r[5],cnt:0,k:'',d:{}};WD.names.push(o)}o.cnt++;o.d[r[1]]=(o.d[r[1]]||0)+1;o.k=r[0];o.w=r[7];o.why=r[9]});saveWD()}
 function wireTabs(){$('#main').querySelectorAll('.seg [data-t]').forEach(b=>b.onclick=()=>{wasteTab=b.dataset.t;wasteSel=null;render()})}
 function renderWaste(){
   const tabs=`<div class="seg">${[['form','📝 บันทึกวันนี้'],['week','📅 สรุปรายสัปดาห์'],['month','🗓 สรุปรายเดือน']].map(([k,l])=>`<button data-t="${k}" class="${wasteTab===k?'on':''}">${l}</button>`).join('')}</div>`;
@@ -415,7 +423,8 @@ async function wasteForm(tabs){
   drawTiles();
   $('#wq').oninput=e=>{wasteQ=e.target.value;drawTiles()};
   $('#main').querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(!confirm('ลบรายการ "'+b.dataset.n+'" ? (ใช้เมื่อบันทึกผิด)'))return;
-    try{await call('deleteWaste',{ts:b.dataset.del,name:b.dataset.n});WD=null;toast('ลบแล้ว');render(true)}catch(e){if(!fail(e,()=>{}))toast('ลบไม่สำเร็จ: '+(e.message||e),1)}});
+    b.disabled=true;
+    try{await call('deleteWaste',{ts:b.dataset.del,name:b.dataset.n});const i=WD.rows.findIndex(r=>String(r[13])===b.dataset.del&&r[3]===b.dataset.n);if(i>=0)WD.rows.splice(i,1);saveWD();toast('ลบแล้ว');render(true)}catch(e){if(!fail(e,()=>{}))toast('ลบไม่สำเร็จ: '+(e.message||e),1)}});
   wire();
   function wire(){wireTabs()}
 }
@@ -449,7 +458,7 @@ function wasteDlg(x,typed){
     const it=D.items.find(i=>i.n===name)||stock;
     const line={code:it?it.c:'',name,unit:it?it.iu:'',used:'',before:'',waste:w,reason:$('#wwhy').value.trim()||why,note:''};
     $('#wok').disabled=true;$('#wok').textContent='กำลังบันทึก…';
-    try{await call('saveWaste',{date,user,dept:D.depts[wd],lines:[line]});WD=null;wasteQ='';closeModal();toast(`บันทึก ${name} ${fmt(w)} ก. · ${D.depts[wd]} ✓`);render(true)}
+    try{const r=await call('saveWaste',{date,user,dept:D.depts[wd],lines:[line]});addWasteLocal(r.rows||[]);wasteQ='';closeModal();toast(`บันทึก ${name} ${fmt(w)} ก. · ${D.depts[wd]} ✓`);render(true)}
     catch(e){$('#wok').disabled=false;$('#wok').textContent='บันทึก';if(!fail(e,()=>{}))toast('บันทึกไม่สำเร็จ: '+(e.message||e),1)}};
 }
 async function wasteReport(tabs){
@@ -470,20 +479,20 @@ async function wasteReport(tabs){
   $('#main').innerHTML=`${tabs}
     <div class="bar" style="--c:#c92a2a"><span class="ttl">🗑 สรุปสูญเสีย${mon?'รายเดือน':'รายสัปดาห์'}</span><button class="btn" id="wref">↻</button><button class="btn" id="wpr">🖨 พิมพ์</button></div>
     <p class="hint">กดแถวเพื่อดูรายละเอียดของช่วงนั้น · สัปดาห์นับเป็นบล็อก 7 วัน (เหมือน Dashboard)</p>
-    <table><thead><tr><th>ช่วง</th><th>ครั้ง</th><th>สูญเสียรวม (กก.)</th><th style="width:35%"></th><th>มูลค่าโดยประมาณ</th></tr></thead><tbody id="wper">
+    <table><thead><tr><th>ช่วง</th><th>ครั้ง</th><th>สูญเสียรวม (กก.)</th><th style="width:45%"></th></tr></thead><tbody id="wper">
       ${keys.map(k=>{const x=sum(G[k]||[]);return `<tr data-p="${k}" style="cursor:pointer${k===wasteSel?';background:#fff3bf':''}"><td class="nm"><b>${perLbl(k)}</b>${k===keys[0]?'<span class="cd">ปัจจุบัน</span>':''}</td><td class="num">${x.n}</td><td class="num"><b>${kg(x.w)}</b></td>
-        <td><div style="height:12px;border-radius:6px;background:#e03131;width:${Math.round(x.w/maxW*100)}%"></div></td><td class="num">${x.n?vt(x.v,x.nv,x.n):'–'}</td></tr>`}).join('')}</tbody></table>
-    <div id="wdet"><h3 style="margin:18px 0 6px">รายละเอียด ${perLbl(wasteSel)} — สูญเสีย ${kg(S.w)} กก. · ${vt(S.v,0)}</h3>
-    ${A.length?`<table><thead><tr><th>วัตถุดิบ</th><th>ครั้ง</th><th>สูญเสียรวม (กก.)</th><th>มูลค่า</th></tr></thead><tbody>
-      ${items.map(x=>`<tr><td class="nm">${esc(x.a[0][3])}</td><td class="num">${x.n}</td><td class="num"><b>${kg(x.w)}</b></td><td class="num">${vt(x.v,x.nv,x.n)}</td></tr>`).join('')}</tbody></table>
-    <div class="grid" style="margin-top:12px"><div><b>แยกตามแผนก</b><table>${depts.map(x=>`<tr><td class="nm">${esc(x.k)}</td><td class="num">${kg(x.w)} กก.</td><td class="num">฿${money(Math.round(x.v))}</td></tr>`).join('')}</table></div>
-      <div><b>แยกตามสาเหตุ</b><table>${reasons.map(x=>`<tr><td class="nm">${esc(x.k)}</td><td class="num">${kg(x.w)} กก.</td><td class="num">฿${money(Math.round(x.v))}</td></tr>`).join('')}</table></div></div>
+        <td><div style="height:12px;border-radius:6px;background:#e03131;width:${Math.round(x.w/maxW*100)}%"></div></td></tr>`}).join('')}</tbody></table>
+    <div id="wdet"><h3 style="margin:18px 0 6px">รายละเอียด ${perLbl(wasteSel)} — สูญเสีย ${kg(S.w)} กก.</h3>
+    ${A.length?`<table><thead><tr><th>วัตถุดิบ</th><th>ครั้ง</th><th>สูญเสียรวม (กก.)</th></tr></thead><tbody>
+      ${items.map(x=>`<tr><td class="nm">${esc(x.a[0][3])}</td><td class="num">${x.n}</td><td class="num"><b>${kg(x.w)}</b></td></tr>`).join('')}</tbody></table>
+    <div class="grid" style="margin-top:12px"><div><b>แยกตามแผนก</b><table>${depts.map(x=>`<tr><td class="nm">${esc(x.k)}</td><td class="num">${kg(x.w)} กก.</td></tr>`).join('')}</table></div>
+      <div><b>แยกตามสาเหตุ</b><table>${reasons.map(x=>`<tr><td class="nm">${esc(x.k)}</td><td class="num">${kg(x.w)} กก.</td></tr>`).join('')}</table></div></div>
     <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:600">รายการที่บันทึกทั้งหมด (${A.length})</summary><table><thead><tr><th>วันที่</th><th>แผนก</th><th>วัตถุดิบ</th><th>ใช้ทำ</th><th>ก่อนทำ (ก.)</th><th>สูญเสีย (ก.)</th><th>สาเหตุ</th><th>ผู้บันทึก</th></tr></thead><tbody>
       ${A.slice().sort((a,b)=>a[0]<b[0]?1:-1).map(r=>`<tr><td>${dm(r[0])} ${esc(r[12])}</td><td>${esc(r[1])}</td><td class="nm">${esc(r[3])}${r[10]?`<span class="cd">${esc(r[10])}</span>`:''}</td><td class="num">${r[4]==null?'':fmt(r[4])+' '+esc(r[5])}</td><td class="num">${r[6]==null?'':fmt(r[6])}</td><td class="num"><b>${fmt(r[7])}</b></td><td>${esc(r[9])}</td><td>${esc(r[11])}</td></tr>`).join('')}</tbody></table></details>`
     :'<div class="empty">ช่วงนี้ยังไม่มีบันทึกสูญเสีย</div>'}</div>`;
   wireTabs();
   $('#wper').querySelectorAll('tr[data-p]').forEach(t=>t.onclick=()=>{wasteSel=t.dataset.p;wasteReport(tabs)});
-  $('#wref').onclick=()=>{WD=null;wasteReport(tabs)};
+  $('#wref').onclick=()=>{WD=null;wdFresh=false;try{localStorage.removeItem('stock_waste')}catch(e){}wasteReport(tabs)};
   $('#wpr').onclick=()=>printHTML(`<h2>สูญเสีย (Waste) — โอชิเน ปลวกแดง</h2>`+$('#wdet').innerHTML.replace(/<details[^>]*>/,'').replace('</details>',''));
 }
 
