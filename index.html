@@ -166,7 +166,7 @@ tr.r-low td{background:#fff5f5}tr.r-over td{background:#fffbea}
 </head>
 <body>
 <header>
-  <h1>📦 สต็อก โอชิเน ปลวกแดง <small style="font-size:11px;font-weight:400;opacity:.6">เว็บรุ่น 12/12 00:15</small></h1>
+  <h1>📦 สต็อก โอชิเน ปลวกแดง <small style="font-size:11px;font-weight:400;opacity:.6">เว็บรุ่น 12/12 00:30</small></h1>
   <nav id="nav">
     <button data-v="home" class="on">🏠 หน้าแรก</button>
     <button data-v="issue">📝 เบิกของ</button>
@@ -386,7 +386,6 @@ async function loadWaste(tabs){
 }
 function wireTabs(){$('#main').querySelectorAll('.seg [data-t]').forEach(b=>b.onclick=()=>{wasteTab=b.dataset.t;wasteSel=null;render()})}
 function renderWaste(){
-  if(wasteDept<0&&recall('stock_wdept')!=='')wasteDept=Number(recall('stock_wdept'));
   const tabs=`<div class="seg">${[['form','📝 บันทึกวันนี้'],['week','📅 สรุปรายสัปดาห์'],['month','🗓 สรุปรายเดือน']].map(([k,l])=>`<button data-t="${k}" class="${wasteTab===k?'on':''}">${l}</button>`).join('')}</div>`;
   if(wasteTab==='form')return wasteForm(tabs);
   wasteReport(tabs);
@@ -394,20 +393,18 @@ function renderWaste(){
 async function wasteForm(tabs){
   $('#main').innerHTML=tabs+'<div class="empty">กำลังโหลด…</div>';
   if(!(await loadWaste(tabs)))return;
-  const date=$('#date').value||D.today,dn=wasteDept>=0?D.depts[wasteDept]:'';
-  const deptBtns=`<div class="wstep"><span class="wno">1</span> แผนก</div><div class="wdepts">${D.depts.map((d,i)=>`<button class="wdept ${wasteDept===i?'on':''}" data-d="${i}" style="--c:${COLORS[i]}">${esc(d)}</button>`).join('')}</div>`;
-  if(wasteDept<0){$('#main').innerHTML=tabs+deptBtns+'<div class="hint" style="margin-top:10px">เลือกแผนกของคุณก่อน (ครั้งต่อไประบบจำให้)</div>';wire();return}
-  // วัตถุดิบที่เคยบันทึก: ของแผนกนี้ขึ้นก่อน เรียงตามที่ใช้บ่อย
-  const N=WD.names.slice().sort((a,b)=>((b.d[dn]||0)-(a.d[dn]||0))||(b.cnt-a.cnt));
-  const today=WD.rows.filter(r=>r[0]===date&&r[1]===dn).sort((a,b)=>b[13]-a[13]);
+  const date=$('#date').value||D.today;
+  // วัตถุดิบที่เคยบันทึก (ใช้ร่วมทุกแผนก) เรียงตามที่ใช้บ่อย
+  const N=WD.names.slice().sort((a,b)=>b.cnt-a.cnt);
+  const today=WD.rows.filter(r=>r[0]===date).sort((a,b)=>b[13]-a[13]);
   const tw=today.reduce((t,r)=>t+r[7],0);
   const realToday=new Date(Date.now()+7*3600e3).toISOString().slice(0,10);
   const canDel=r=>r[0]===realToday&&new Date(r[13]+7*3600e3).toISOString().slice(0,10)===realToday;
-  $('#main').innerHTML=`${tabs}${deptBtns}
-    <div class="wstep"><span class="wno">2</span> แตะวัตถุดิบที่ทิ้ง <input type="search" id="wq" placeholder="🔍 ค้นหา" value="${esc(wasteQ)}" style="font:inherit;padding:8px 12px;border:1px solid var(--line);border-radius:10px;margin-left:8px;max-width:240px"></div>
+  $('#main').innerHTML=`${tabs}
+    <div class="wstep"><span class="wno">1</span> แตะวัตถุดิบที่ทิ้ง <input type="search" id="wq" placeholder="🔍 ค้นหา" value="${esc(wasteQ)}" style="font:inherit;padding:8px 12px;border:1px solid var(--line);border-radius:10px;margin-left:8px;max-width:240px"></div>
     <div class="wtiles" id="wtiles"></div>
-    <div class="wstep" style="margin-top:18px"><span class="wno">✓</span> บันทึกแล้ววันนี้ (${dmy(date)} · ${esc(dn)}) — <b>${today.length}</b> รายการ · รวม <b>${kg(tw)} กก.</b></div>
-    ${today.length?`<div class="wtoday">${today.map(r=>`<div><span><b>${esc(r[3])}</b><span class="sub">${esc(r[12])} · ${esc(r[9])}${r[4]!=null?' · ใช้ทำ '+fmt(r[4])+' '+esc(r[5]):''}${r[6]!=null?' · ก่อนทำ '+fmt(r[6])+' ก.':''} · ${esc(r[11])}</span></span><b style="color:var(--red)">${fmt(r[7])} ก.</b>${canDel(r)?`<button class="btn" data-del="${r[13]}" data-n="${esc(r[3])}" title="ลบ (บันทึกผิด)">✕ ลบ</button>`:''}</div>`).join('')}</div>`:'<div class="empty" style="padding:14px">ยังไม่มีบันทึกวันนี้</div>'}
+    <div class="wstep" style="margin-top:18px"><span class="wno">✓</span> บันทึกแล้ววันนี้ (${dmy(date)}) — <b>${today.length}</b> รายการ · รวม <b>${kg(tw)} กก.</b></div>
+    ${today.length?`<div class="wtoday">${today.map(r=>`<div><span><b>${esc(r[3])}</b><span class="sub"><b style="color:var(--navy)">${esc(r[1])}</b> · ${esc(r[12])} · ${esc(r[9])}${r[4]!=null?' · ใช้ทำ '+fmt(r[4])+' '+esc(r[5]):''}${r[6]!=null?' · ก่อนทำ '+fmt(r[6])+' ก.':''} · ${esc(r[11])}</span></span><b style="color:var(--red)">${fmt(r[7])} ก.</b>${canDel(r)?`<button class="btn" data-del="${r[13]}" data-n="${esc(r[3])}" title="ลบ (บันทึกผิด)">✕ ลบ</button>`:''}</div>`).join('')}</div>`:'<div class="empty" style="padding:14px">ยังไม่มีบันทึกวันนี้</div>'}
     <p class="hint" style="margin-top:8px">${date===realToday?'กรอกผิด → กด ✕ ลบ แล้วกรอกใหม่ (ลบได้ภายในวันนี้เท่านั้น)':'🔒 รายการของวันก่อนลบ/แก้ไม่ได้'}</p>`;
   const drawTiles=()=>{const q=wasteQ,L=N.filter(x=>fuzzy(q,x.n));
     $('#wtiles').innerHTML=`<button class="wtile add" id="wnew">＋<span>เพิ่มวัตถุดิบใหม่</span></button>`+
@@ -420,7 +417,7 @@ async function wasteForm(tabs){
   $('#main').querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(!confirm('ลบรายการ "'+b.dataset.n+'" ? (ใช้เมื่อบันทึกผิด)'))return;
     try{await call('deleteWaste',{ts:b.dataset.del,name:b.dataset.n});WD=null;toast('ลบแล้ว');render(true)}catch(e){if(!fail(e,()=>{}))toast('ลบไม่สำเร็จ: '+(e.message||e),1)}});
   wire();
-  function wire(){wireTabs();$('#main').querySelectorAll('.wdept').forEach(b=>b.onclick=()=>{wasteDept=+b.dataset.d;store('stock_wdept',String(wasteDept));render(true)})}
+  function wire(){wireTabs()}
 }
 function wasteDlg(x,typed){
   const isNew=!x,stock=isNew?null:(x.c?itemBy(x.c):null);
@@ -430,15 +427,15 @@ function wasteDlg(x,typed){
   let why=(x&&x.why)||WREASON[0];if(!RS.includes(why))RS.push(why);
   modal(`<h3>🗑 ${isNew?'เพิ่มวัตถุดิบใหม่':esc(x.n)}</h3>
     ${isNew?`<div class="frm"><div class="full"><label>ชื่อวัตถุดิบ</label><input id="wname" list="wstock" value="${esc(typed||'')}" placeholder="เช่น ปลาแซลมอน, ข้าวสวย, หัวไชเท้า"><datalist id="wstock">${D.items.map(i=>`<option value="${esc(i.n)}">`).join('')}</datalist></div></div>`:''}
-    <div class="wstep" style="margin:6px 0 4px;font-size:15px">สูญเสียจากแผนก</div>
-    <div class="wreasons" id="wdl">${D.depts.map((d,i)=>`<button class="chip ${i===wasteDept?'on':''}" data-i="${i}">${esc(d)}</button>`).join('')}</div>
+    <div class="wstep" style="margin:6px 0 4px;font-size:15px">สูญเสียจากแผนกไหน? <span style="color:var(--red);font-weight:400;font-size:13px;margin-left:6px">(ต้องเลือก)</span></div>
+    <div class="wdepts" id="wdl">${D.depts.map((d,i)=>`<button class="wdept" data-i="${i}" style="--c:${COLORS[i]};font-size:16px;padding:9px 16px">${esc(d)}</button>`).join('')}</div>
     <label class="wbig">ทิ้งไปกี่<b>กรัม</b>?<input id="ww" inputmode="decimal" placeholder="เช่น 350"></label>
     <div class="wstep" style="margin:10px 0 4px;font-size:15px">สาเหตุ</div>
     <div class="wreasons">${RS.map(r=>`<button class="chip ${r===why?'on':''}" data-r="${esc(r)}">${esc(r)}</button>`).join('')}</div>
     <input id="wwhy" placeholder="✏️ หรือพิมพ์สาเหตุเอง" style="width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-top:8px">
     <div class="acts" style="margin-top:12px"><button class="btn" id="wno">ยกเลิก</button><button class="btn pri" id="wok" style="font-size:18px;padding:12px 26px">บันทึก</button></div>`);
-  let wd=wasteDept;
-  $('#wdl').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{wd=+b.dataset.i;$('#wdl').querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===b))});
+  let wd=-1;
+  $('#wdl').querySelectorAll('.wdept').forEach(b=>b.onclick=()=>{wd=+b.dataset.i;$('#wdl').querySelectorAll('.wdept').forEach(c=>c.classList.toggle('on',c===b))});
   $('#modal').querySelectorAll('.wreasons .chip[data-r]').forEach(b=>b.onclick=()=>{why=b.dataset.r;$('#wwhy').value='';$('#modal').querySelectorAll('.wreasons .chip[data-r]').forEach(c=>c.classList.toggle('on',c===b))});
   $('#wwhy').oninput=e=>{const t=e.target.value.trim();$('#modal').querySelectorAll('.wreasons .chip[data-r]').forEach(c=>c.classList.toggle('on',!t&&c.dataset.r===why))};
   setTimeout(()=>($(isNew&&!typed?'#wname':'#ww')||{focus(){}}).focus(),50);
@@ -446,6 +443,7 @@ function wasteDlg(x,typed){
   $('#wok').onclick=async()=>{
     const name=isNew?$('#wname').value.trim():x.n,w=Number($('#ww').value);
     if(!name){toast('ใส่ชื่อวัตถุดิบ',1);$('#wname').focus();return}
+    if(wd<0){toast('เลือกแผนกที่สูญเสีย',1);return}
     if(!(w>0)){toast('ใส่จำนวนกรัมที่ทิ้ง',1);$('#ww').focus();return}
     const user=needUser(),date=$('#date').value;if(!user||!date){closeModal();return}
     const it=D.items.find(i=>i.n===name)||stock;
