@@ -166,7 +166,7 @@ tr.r-low td{background:#fff5f5}tr.r-over td{background:#fffbea}
 </head>
 <body>
 <header>
-  <h1>📦 สต็อก โอชิเน ปลวกแดง <small style="font-size:11px;font-weight:400;opacity:.6">เว็บรุ่น 11/12 23:30</small></h1>
+  <h1>📦 สต็อก โอชิเน ปลวกแดง <small style="font-size:11px;font-weight:400;opacity:.6">เว็บรุ่น 11/12 23:55</small></h1>
   <nav id="nav">
     <button data-v="home" class="on">🏠 หน้าแรก</button>
     <button data-v="issue">📝 เบิกของ</button>
@@ -421,22 +421,19 @@ async function wasteForm(tabs){
 }
 function wasteDlg(x,typed){
   const isNew=!x,stock=isNew?null:(x.c?itemBy(x.c):null);
+  // สาเหตุ: ค่ามาตรฐาน + สาเหตุที่เคยพิมพ์เอง (ใช้ซ้ำได้)
+  const own=[...new Set(((WD&&WD.rows)||[]).map(r=>r[9]).filter(r=>r&&!WREASON.includes(r)))].slice(0,8);
+  const RS=WREASON.filter(r=>r!=='อื่น ๆ').concat(own);
+  let why=(x&&x.why)||WREASON[0];if(!RS.includes(why))RS.push(why);
   modal(`<h3>🗑 ${isNew?'เพิ่มวัตถุดิบใหม่':esc(x.n)}</h3>
     ${isNew?`<div class="frm"><div class="full"><label>ชื่อวัตถุดิบ</label><input id="wname" list="wstock" value="${esc(typed||'')}" placeholder="เช่น ปลาแซลมอน, ข้าวสวย, หัวไชเท้า"><datalist id="wstock">${D.items.map(i=>`<option value="${esc(i.n)}">`).join('')}</datalist></div></div>`:''}
     <label class="wbig">ทิ้งไปกี่<b>กรัม</b>?<input id="ww" inputmode="decimal" placeholder="เช่น 350"></label>
     <div class="wstep" style="margin:10px 0 4px;font-size:15px">สาเหตุ</div>
-    <div class="wreasons">${WREASON.map((r,i)=>`<button class="chip ${r===((x&&x.why)||WREASON[0])?'on':''}" data-r="${esc(r)}">${esc(r)}</button>`).join('')}</div>
-    <details ${x&&(x.b||x.used)?'open':''} style="margin-top:10px"><summary style="cursor:pointer;color:var(--navy);font-weight:600">+ ใส่เพิ่ม (ไม่บังคับ) — เพื่อดู % สูญเสีย และมูลค่า</summary>
-      <div class="frm" style="margin-top:8px"><div><label>ใช้ทำจำนวน</label><div style="display:flex;gap:6px"><input id="wu" inputmode="decimal" value="${x&&x.used!=null?esc(x.used):''}" placeholder="เช่น 1"><input id="wunit" value="${esc((x&&x.u)||'')}" placeholder="หน่วย เช่น ตัว" style="max-width:110px"></div></div>
-        <div><label>น้ำหนักก่อนทำ (กรัม)</label><input id="wb" inputmode="decimal" value="${x&&x.b!=null?esc(x.b):''}" placeholder="เช่น 4500"></div>
-        <div class="full"><label>หมายเหตุ</label><input id="wnote"></div></div></details>
-    <div id="wpct" style="margin-top:8px;font-weight:700;color:var(--red)"></div>
+    <div class="wreasons">${RS.map(r=>`<button class="chip ${r===why?'on':''}" data-r="${esc(r)}">${esc(r)}</button>`).join('')}</div>
+    <input id="wwhy" placeholder="✏️ หรือพิมพ์สาเหตุเอง" style="width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-top:8px">
     <div class="acts" style="margin-top:12px"><button class="btn" id="wno">ยกเลิก</button><button class="btn pri" id="wok" style="font-size:18px;padding:12px 26px">บันทึก</button></div>`);
-  let why=(x&&x.why)||WREASON[0];
-  $('#modal').querySelectorAll('.wreasons .chip').forEach(b=>b.onclick=()=>{why=b.dataset.r;$('#modal').querySelectorAll('.wreasons .chip').forEach(c=>c.classList.toggle('on',c===b))});
-  const pct=()=>{const w=Number($('#ww').value),b=Number($('#wb').value);$('#wpct').textContent=w>0&&b>0?`สูญเสีย ${fmt(w/b*100)}% ของน้ำหนักก่อนทำ`:''};
-  $('#ww').oninput=pct;$('#wb').oninput=pct;pct();
-  if(isNew&&$('#wname')){$('#wname').onchange=()=>{const it=D.items.find(i=>i.n===$('#wname').value.trim());if(it&&!$('#wunit').value)$('#wunit').value=it.iu};}
+  $('#modal').querySelectorAll('.wreasons .chip').forEach(b=>b.onclick=()=>{why=b.dataset.r;$('#wwhy').value='';$('#modal').querySelectorAll('.wreasons .chip').forEach(c=>c.classList.toggle('on',c===b))});
+  $('#wwhy').oninput=e=>{const t=e.target.value.trim();$('#modal').querySelectorAll('.wreasons .chip').forEach(c=>c.classList.toggle('on',!t&&c.dataset.r===why))};
   setTimeout(()=>($(isNew&&!typed?'#wname':'#ww')||{focus(){}}).focus(),50);
   $('#wno').onclick=closeModal;
   $('#wok').onclick=async()=>{
@@ -445,7 +442,7 @@ function wasteDlg(x,typed){
     if(!(w>0)){toast('ใส่จำนวนกรัมที่ทิ้ง',1);$('#ww').focus();return}
     const user=needUser(),date=$('#date').value;if(!user||!date){closeModal();return}
     const it=D.items.find(i=>i.n===name)||stock;
-    const line={code:it?it.c:'',name,unit:$('#wunit').value.trim()||(it?it.iu:''),used:$('#wu').value.trim(),before:$('#wb').value.trim(),waste:w,reason:why,note:$('#wnote').value.trim()};
+    const line={code:it?it.c:'',name,unit:it?it.iu:'',used:'',before:'',waste:w,reason:$('#wwhy').value.trim()||why,note:''};
     $('#wok').disabled=true;$('#wok').textContent='กำลังบันทึก…';
     try{await call('saveWaste',{date,user,dept:D.depts[wasteDept],lines:[line]});WD=null;wasteQ='';closeModal();toast(`บันทึก ${name} ${fmt(w)} ก. ✓`);render(true)}
     catch(e){$('#wok').disabled=false;$('#wok').textContent='บันทึก';if(!fail(e,()=>{}))toast('บันทึกไม่สำเร็จ: '+(e.message||e),1)}};
@@ -467,13 +464,13 @@ async function wasteReport(tabs){
   const vt=(v,nv,n)=>n&&nv>=n?'<span class="c-nomin">ไม่มีราคา</span>':'฿'+money(Math.round(v))+(nv?`<span class="sub">${nv} รายการไม่มีราคา</span>`:'');
   $('#main').innerHTML=`${tabs}
     <div class="bar" style="--c:#c92a2a"><span class="ttl">🗑 สรุปสูญเสีย${mon?'รายเดือน':'รายสัปดาห์'}</span><button class="btn" id="wref">↻</button><button class="btn" id="wpr">🖨 พิมพ์</button></div>
-    <p class="hint">กดแถวเพื่อดูรายละเอียดของช่วงนั้น · สัปดาห์นับเป็นบล็อก 7 วัน (เหมือน Dashboard) · % สูญเสีย = สูญเสีย ÷ น้ำหนักก่อนทำ (เฉพาะรายการที่กรอกน้ำหนักก่อนทำ)</p>
+    <p class="hint">กดแถวเพื่อดูรายละเอียดของช่วงนั้น · สัปดาห์นับเป็นบล็อก 7 วัน (เหมือน Dashboard)</p>
     <table><thead><tr><th>ช่วง</th><th>ครั้ง</th><th>สูญเสียรวม (กก.)</th><th style="width:35%"></th><th>มูลค่าโดยประมาณ</th></tr></thead><tbody id="wper">
       ${keys.map(k=>{const x=sum(G[k]||[]);return `<tr data-p="${k}" style="cursor:pointer${k===wasteSel?';background:#fff3bf':''}"><td class="nm"><b>${perLbl(k)}</b>${k===keys[0]?'<span class="cd">ปัจจุบัน</span>':''}</td><td class="num">${x.n}</td><td class="num"><b>${kg(x.w)}</b></td>
         <td><div style="height:12px;border-radius:6px;background:#e03131;width:${Math.round(x.w/maxW*100)}%"></div></td><td class="num">${x.n?vt(x.v,x.nv,x.n):'–'}</td></tr>`}).join('')}</tbody></table>
     <div id="wdet"><h3 style="margin:18px 0 6px">รายละเอียด ${perLbl(wasteSel)} — สูญเสีย ${kg(S.w)} กก. · ${vt(S.v,0)}</h3>
-    ${A.length?`<table><thead><tr><th>วัตถุดิบ</th><th>ครั้ง</th><th>ใช้ทำรวม</th><th>สูญเสียรวม (กก.)</th><th>% สูญเสีย</th><th>มูลค่า</th></tr></thead><tbody>
-      ${items.map(x=>`<tr><td class="nm">${esc(x.a[0][3])}</td><td class="num">${x.n}</td><td class="num">${x.u?fmt(x.u)+' '+esc(x.unit):'–'}</td><td class="num"><b>${kg(x.w)}</b></td><td class="num">${x.b?fmt(x.wb/x.b*100)+'%':'–'}</td><td class="num">${vt(x.v,x.nv,x.n)}</td></tr>`).join('')}</tbody></table>
+    ${A.length?`<table><thead><tr><th>วัตถุดิบ</th><th>ครั้ง</th><th>สูญเสียรวม (กก.)</th><th>มูลค่า</th></tr></thead><tbody>
+      ${items.map(x=>`<tr><td class="nm">${esc(x.a[0][3])}</td><td class="num">${x.n}</td><td class="num"><b>${kg(x.w)}</b></td><td class="num">${vt(x.v,x.nv,x.n)}</td></tr>`).join('')}</tbody></table>
     <div class="grid" style="margin-top:12px"><div><b>แยกตามแผนก</b><table>${depts.map(x=>`<tr><td class="nm">${esc(x.k)}</td><td class="num">${kg(x.w)} กก.</td><td class="num">฿${money(Math.round(x.v))}</td></tr>`).join('')}</table></div>
       <div><b>แยกตามสาเหตุ</b><table>${reasons.map(x=>`<tr><td class="nm">${esc(x.k)}</td><td class="num">${kg(x.w)} กก.</td><td class="num">฿${money(Math.round(x.v))}</td></tr>`).join('')}</table></div></div>
     <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:600">รายการที่บันทึกทั้งหมด (${A.length})</summary><table><thead><tr><th>วันที่</th><th>แผนก</th><th>วัตถุดิบ</th><th>ใช้ทำ</th><th>ก่อนทำ (ก.)</th><th>สูญเสีย (ก.)</th><th>สาเหตุ</th><th>ผู้บันทึก</th></tr></thead><tbody>
