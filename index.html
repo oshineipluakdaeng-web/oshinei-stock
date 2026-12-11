@@ -151,7 +151,7 @@ tr.r-low td{background:#fff5f5}tr.r-over td{background:#fffbea}
 </head>
 <body>
 <header>
-  <h1>📦 สต็อก โอชิเน ปลวกแดง <small style="font-size:11px;font-weight:400;opacity:.6">เว็บรุ่น 11/12 19:00</small></h1>
+  <h1>📦 สต็อก โอชิเน ปลวกแดง <small style="font-size:11px;font-weight:400;opacity:.6">เว็บรุ่น 11/12 21:30</small></h1>
   <nav id="nav">
     <button data-v="home" class="on">🏠 หน้าแรก</button>
     <button data-v="check">🔍 เช็คของ</button>
@@ -874,7 +874,13 @@ function renderRecv(){
   const upd=(tr,i)=>{if(i.dataset.k==='qty')i.classList.toggle('filled',valOk(i.value)&&Number(i.value)>0);foot()};
   wireTable(tb,upd);tb.querySelectorAll('input[data-k=qty]').forEach(i=>{if(i.value)i.classList.add('filled')});
   tb.addEventListener('click',e=>{const b=e.target.closest('.ued');if(b)unitDlg(itemBy(b.dataset.e))});
-  $('#sup').onchange=e=>{let v=e.target.value;if(v==='__new'){v=(prompt('ชื่อ Supplier ใหม่')||'').trim();if(!v){e.target.value=recvSup;return}addSup(v)}recvSup=v;render(true)};
+  $('#sup').onchange=async e=>{let v=e.target.value;
+    if(v==='__new'){v=(prompt('ชื่อ Supplier ใหม่')||'').trim();if(!v){e.target.value=recvSup;return}
+      loading(true,'กำลังบันทึก Supplier…');
+      try{const r=await call('addSupplier',{name:v});if(r&&r.suppliers)r.suppliers.forEach(addSup);addSup(v);saveLocal();toast('เพิ่ม Supplier "'+v+'" แล้ว ✓ (บันทึกในแท็บตั้งค่า)');recvOnlySup=false}
+      catch(err){loading(false);e.target.value=recvSup;if(!fail(err,()=>{}))toast('เพิ่ม Supplier ไม่สำเร็จ: '+(err.message||err),1);return}
+      loading(false)}
+    recvSup=v;render(true)};
   if($('#onlySup'))$('#onlySup').onchange=e=>{recvOnlySup=e.target.checked;render(true)};
   $('#newItem').onclick=newItemDlg;
   tb.addEventListener('change',e=>{const s=e.target;if(!s.classList.contains('usel'))return;(draft.unit=draft.unit||{})[s.closest('tr').dataset.c]=s.value;render(true)});
@@ -893,7 +899,7 @@ function renderRecv(){
       <div class="acts"><button class="btn" id="mNo">แก้ไข</button><button class="btn pri" id="mOk">ยืนยันบันทึก</button></div>`);
     $('#mNo').onclick=closeModal;
     $('#mOk').onclick=async()=>{$('#mOk').disabled=true;$('#mOk').textContent='กำลังบันทึก…';
-      try{const r=await call('saveReceive',{date,user,supplier:recvSup,po:draft.po||'',lines:L});D.bal=r.bal;dash=null;draft={};closeModal();toast(`รับเข้าแล้ว ${r.n} รายการ ✓`);render()}
+      try{const r=await call('saveReceive',{date,user,supplier:recvSup,po:draft.po||'',lines:L});D.bal=r.bal;addSup(recvSup);(r.setSup||[]).forEach(c=>{const x=itemBy(c);if(x)x.s=recvSup});saveLocal();dash=null;draft={};closeModal();toast(`รับเข้าแล้ว ${r.n} รายการ ✓`);render()}
       catch(e){closeModal();if(!fail(e,save))toast('บันทึกไม่สำเร็จ: '+(e.message||e),1)}};
   }
 }
