@@ -199,7 +199,7 @@ tr.r-low td{background:#fff5f5}tr.r-over td{background:#fffbea}
 </head>
 <body>
 <header>
-  <h1>📦 สต็อก โอชิเน ปลวกแดง <small style="font-size:11px;font-weight:400;opacity:.6">เว็บรุ่น 14/12 23:45</small></h1>
+  <h1>📦 สต็อก โอชิเน ปลวกแดง <small style="font-size:11px;font-weight:400;opacity:.6">เว็บรุ่น 15/12 01:30</small></h1>
   <nav id="nav">
     <button data-v="home" class="on">🏠 หน้าแรก</button>
     <button data-v="issue">📝 เบิกของ</button>
@@ -297,6 +297,19 @@ function fuzzy(q,text){
 
 /* ===== ข้อมูลสินค้า / ยอด ===== */
 const itemBy=c=>D.items.find(x=>x.c===c);
+// บันทึกเร็ว: เซิร์ฟเวอร์ไม่คำนวณยอดตอนบันทึก → ปรับยอดในเครื่องทันที (ยอดจริงจากเซิร์ฟเวอร์ตามมาภายในไม่กี่วินาที)
+function localBal(kind,p){
+  const k=p.date,di=D.depts.indexOf(p.dept),W=D.W||[];
+  (p.lines||[]).forEach(l=>{const b=D.bal[l.code],it=itemBy(l.code);if(!b||!it)return;
+    if(kind==='issue'){const q=+l.qty||0;b.s=r4(b.s-q);if(di>=0&&b.d[di]&&(!b.d[di][0]||k>b.d[di][0]))b.d[di][2]=r4(b.d[di][2]+q);
+      W.forEach((w,i)=>{if(k>=w[0]&&k<=w[1])b.u[i]=r4(b.u[i]+q)});if(b.m&&(!b.m[0]||k>=b.m[0]))b.m[3]=r4(b.m[3]+q)}
+    else if(kind==='recv'){const byIu=l.unit===it.iu&&it.ru!==it.iu,f=byIu?1:it.f,qi=r4((+l.qty||0)*f);b.s=r4(b.s+qi);if(b.m&&(!b.m[0]||k>=b.m[0]))b.m[2]=r4(b.m[2]+qi);
+      if(l.price!==''&&+l.price>0&&(!b.pd||k>=b.pd)){b.p=r4(l.price/f);b.pd=k}}
+    else if(kind==='front'&&di>=0&&b.d[di]&&(!b.d[di][0]||k>=b.d[di][0])){b.d[di]=[k,+l.left||0,0]}
+  });
+  saveLocal();setTimeout(()=>resync(false),9000);
+}
+function r4(n){return Math.round(n*1e4)/1e4}
 const bal=c=>D.bal[c]||{s:0,sc:'',d:[['',0,0],['',0,0],['',0,0],['',0,0]]};
 const front1=(c,di)=>{const x=bal(c).d[di];return x[1]+x[2]};
 const frontAll=c=>bal(c).d.reduce((s,x)=>s+x[1]+x[2],0);
@@ -642,7 +655,7 @@ function renderIssue(){
     $('#mNo').onclick=closeModal;
     $('#mOk').onclick=async()=>{$('#mOk').disabled=true;$('#mOk').textContent='กำลังบันทึก…';
       const p={date,user,payer,to,dept:deptName(di),round:sel.round,lines:L};
-      try{const r=await call('saveIssue',p);D.bal=r.bal;dash=null;Object.keys(frontFresh).forEach(k=>frontFresh[k]=0);
+      try{const r=await call('saveIssue',p);if(r.bal)D.bal=r.bal;else localBal('issue',p);dash=null;Object.keys(frontFresh).forEach(k=>frontFresh[k]=0);
         const doc={no:r.tk,date,dept:p.dept,round:uni?'เบิกให้ '+to:p.round,user,payer,lines:L.map(l=>{const it=itemBy(l.code);return [l.code,it.n,l.qty,it.iu]})};
         draft={};
         modal(`<h3>บันทึกใบเบิกแล้ว ✓</h3><div style="text-align:center">เลขที่ใบเบิก</div><div class="big-no">TK ${esc(r.tk)}</div>
@@ -741,7 +754,7 @@ async function renderFront(){
       <div class="acts"><button class="btn" id="mNo">แก้ไข</button><button class="btn pri" id="mOk">ยืนยันบันทึก</button></div>`);
     $('#mNo').onclick=closeModal;
     $('#mOk').onclick=async()=>{$('#mOk').disabled=true;$('#mOk').textContent='กำลังบันทึก…';
-      try{const r=await call('saveFront',{date,user,dept:D.depts[di],lines:L});D.bal=r.bal;dash=null;draft={};
+      try{const fpar={date,user,dept:D.depts[di],lines:L};const r=await call('saveFront',fpar);if(r.bal)D.bal=r.bal;else localBal('front',fpar);dash=null;draft={};
         {const F=frontCacheGet(date),ix=F?F.days.indexOf(date):-1;if(F&&ix>=0){const R=F.depts[D.depts[di]]=F.depts[D.depts[di]]||{};L.forEach(l=>{const a=(R[l.code]=R[l.code]||F.days.map(()=>[0,0,null,null]))[ix];a[3]=l.left;a[2]=Math.round((a[0]+a[1]-l.left)*1e4)/1e4});frontCachePut(date,F)}}
         front=null;frontFresh[monOf(date)]=0;setTimeout(()=>frontFetch(date),1500);closeModal();toast(`บันทึกยอดนับแล้ว ${r.n} รายการ ✓`);render(true)}
       catch(e){closeModal();if(!fail(e,save))toast('บันทึกไม่สำเร็จ: '+(e.message||e),1)}};
@@ -1083,7 +1096,7 @@ function renderRecv(){
       <div class="acts"><button class="btn" id="mNo">แก้ไข</button><button class="btn pri" id="mOk">ยืนยันบันทึก</button></div>`);
     $('#mNo').onclick=closeModal;
     $('#mOk').onclick=async()=>{$('#mOk').disabled=true;$('#mOk').textContent='กำลังบันทึก…';
-      try{const r=await call('saveReceive',{date,user,supplier:recvSup,po:draft.po||'',lines:L});D.bal=r.bal;addSup(recvSup);(r.setSup||[]).forEach(c=>{const x=itemBy(c);if(x)x.s=recvSup});saveLocal();dash=null;draft={};closeModal();toast(`รับเข้าแล้ว ${r.n} รายการ ✓`);render()}
+      try{const rp={date,user,supplier:recvSup,po:draft.po||'',lines:L};const r=await call('saveReceive',rp);if(r.bal)D.bal=r.bal;else localBal('recv',rp);addSup(recvSup);(r.setSup||[]).forEach(c=>{const x=itemBy(c);if(x)x.s=recvSup});saveLocal();dash=null;draft={};closeModal();toast(`รับเข้าแล้ว ${r.n} รายการ ✓`);render()}
       catch(e){closeModal();if(!fail(e,save))toast('บันทึกไม่สำเร็จ: '+(e.message||e),1)}};
   }
 }
