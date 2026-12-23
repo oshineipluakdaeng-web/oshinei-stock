@@ -62,6 +62,7 @@ td input.price{width:90px;font-size:15px;background:#fff}
 .rbtn .ic{font-size:24px}
 .rbtn small{font-size:12px;font-weight:600;opacity:.8}
 .rbtn.on{background:var(--rc);color:#fff}
+.adj{border:1px solid #c9a227;background:#fff8e1;border-radius:8px;padding:2px 7px;cursor:pointer;font-size:12px;margin-left:4px}
 .ued{border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 7px;cursor:pointer;font-size:13px}
 .ued:hover{background:#eef1f6}
 .usel{font:inherit;font-size:14px;padding:6px;border:1px solid #cfd4dc;border-radius:8px;background:#fff;max-width:130px}
@@ -144,7 +145,7 @@ tr.r-low td{background:#fff5f5}tr.r-over td{background:#fffbea}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:8px}
 .chd{grid-column:1/-1;font-weight:700;color:var(--navy);margin:10px 0 0;font-size:16px;border-bottom:2px solid var(--line);padding-bottom:3px}
 .ccard{display:flex;justify-content:space-between;gap:10px;background:#fff;border-radius:12px;padding:11px 13px;border-left:7px solid var(--gry)}
-.ccard.s-low{border-left-color:var(--red);background:#fff5f5}.ccard.s-ok,.ccard.s-over{border-left-color:var(--grn)}
+.ccard.s-low{border-left-color:var(--red);background:#fff5f5}.ccard.adjd{background:#fff1e0;box-shadow:inset 0 0 0 2px #f4a259}tr.adjd td{background:#fff1e0!important}.adjtag{display:inline-block;background:#f4a259;color:#fff;border-radius:6px;padding:0 6px;font-size:11px;margin-left:4px}.ccard.s-ok,.ccard.s-over{border-left-color:var(--grn)}
 .ccard .cn{font-weight:600;font-size:16px}.ccard small{display:block;font-weight:400;font-size:12.5px;color:var(--mut)}
 .ccard .cq{text-align:right;min-width:120px}.ccard .cq b{font-size:20px;display:block}.ccard.s-low .cq b{color:var(--red)}
 @media (max-width:900px){
@@ -199,7 +200,7 @@ tr.r-low td{background:#fff5f5}tr.r-over td{background:#fffbea}
 </head>
 <body>
 <header>
-  <h1>📦 สต็อก โอชิเน ปลวกแดง <small style="font-size:11px;font-weight:400;opacity:.6">เว็บรุ่น 15/12 01:30</small></h1>
+  <h1>📦 สต็อก โอชิเน ปลวกแดง <small style="font-size:11px;font-weight:400;opacity:.6">เว็บรุ่น 23/12 12:30</small></h1>
   <nav id="nav">
     <button data-v="home" class="on">🏠 หน้าแรก</button>
     <button data-v="issue">📝 เบิกของ</button>
@@ -311,6 +312,8 @@ function localBal(kind,p){
 }
 function r4(n){return Math.round(n*1e4)/1e4}
 const bal=c=>D.bal[c]||{s:0,sc:'',d:[['',0,0],['',0,0],['',0,0],['',0,0]]};
+// ปรับยอดภายใน 3 วัน (วันนี้ + 2 วันก่อน) → ไฮไลต์สีส้ม
+const adjd=c=>{const a=(D.bal[c]||{}).a;return !!a&&a>=kAdd(D.today,-2)};
 const front1=(c,di)=>{const x=bal(c).d[di];return x[1]+x[2]};
 const frontAll=c=>bal(c).d.reduce((s,x)=>s+x[1]+x[2],0);
 const two=it=>it.ru!==it.iu&&it.f!==1;
@@ -825,11 +828,12 @@ function renderStore(){
         const loss=r.diffs.filter(x=>x.diff<0),tv=loss.reduce((s,x)=>s+(x.val||0),0);
         modal(`<h3>บันทึกยอดนับคลังแล้ว ✓ (${r.n} รายการ)</h3>
           ${r.diffs.length?`<div>ต่างจากระบบ ${r.diffs.length} รายการ${loss.length?` · <b class="neg">ขาด ${loss.length} รายการ ${money(tv)} บาท</b>`:''}</div>
-          <div class="lst">${r.diffs.sort((a,b)=>(a.val||0)-(b.val||0)).map(x=>`<div><span>${esc(x.n)}<span class="sub">${x.m[0]?'นับ '+dm(x.m[0]):'ยกมา'} ${esc(x.m[1])}${x.m[2]?' + รับ '+esc(x.m[2]):''}${x.m[3]?' − เบิก '+esc(x.m[3]):''} = ควรเหลือ ${esc(x.m[4])} · นับได้ ${esc(x.m[5])}</span></span><span style="text-align:right"><b class="${x.diff<0?'neg':''}">${x.diff<0?'ขาด ':'เกิน +'}${esc(x.txt.replace('−',''))}</b>${x.val!=null?`<span class="sub">${money(x.val)} บาท</span>`:''}${x.diff<0?`<button class="btn trs" data-c="${esc(x.c)}" style="padding:3px 10px;font-size:13px;margin-top:3px">🔍 ตรวจสอบ</button>`:''}</span></div>`).join('')}</div>
-          <div class="hint">ขาด = ของออกจากคลังมากกว่าที่มีใบเบิก (ลืมเขียนใบเบิก / ของเสีย / ของหาย / นับผิด) · ยอดคลังถูกตั้งตามที่นับแล้ว · ประวัติอยู่ในแท็บ "นับคลัง"</div>`:'<div style="color:var(--grn);font-weight:600">ตรงกับระบบทุกรายการ 👍</div>'}
+          <div class="lst">${r.diffs.sort((a,b)=>(a.val||0)-(b.val||0)).map(x=>`<div><span>${esc(x.n)}<span class="sub">${x.m[0]?'นับ '+dm(x.m[0]):'ยกมา'} ${esc(x.m[1])}${x.m[2]?' + รับ '+esc(x.m[2]):''}${x.m[3]?' − เบิก '+esc(x.m[3]):''} = ควรเหลือ ${esc(x.m[4])} · นับได้ ${esc(x.m[5])}</span></span><span style="text-align:right"><b class="${x.diff<0?'neg':''}">${x.diff<0?'ขาด ':'เกิน +'}${esc(x.txt.replace('−',''))}</b>${x.val!=null?`<span class="sub">${money(x.val)} บาท</span>`:''}${x.diff<0?`<button class="btn trs" data-c="${esc(x.c)}" style="padding:3px 10px;font-size:13px;margin-top:3px">🔍 ตรวจสอบ</button>`:''}<button class="adj" data-a="${esc(x.c)}" style="margin-top:3px">⚖️ ปรับยอดตามที่นับ</button></span></div>`).join('')}</div>
+          <div class="hint">ขาด = ของออกจากคลังมากกว่าที่มีใบเบิก (ลืมเขียนใบเบิก / ของเสีย / ของหาย / นับผิด) · <b>การนับไม่เปลี่ยนยอดคลัง</b> — ถ้ายอดที่นับถูกต้อง กด ⚖️ ปรับยอดตามที่นับ (ต้องใส่รหัสผ่าน) · ประวัติอยู่ในแท็บ "นับคลัง"</div>`:'<div style="color:var(--grn);font-weight:600">ตรงกับระบบทุกรายการ 👍</div>'}
           <div class="acts"><button class="btn pri" id="mOk2">ตกลง</button></div>`);
         $('#mOk2').onclick=()=>{closeModal();render()};
         $('#modal').querySelectorAll('.trs').forEach(b=>b.onclick=()=>{render();traceDlg(b.dataset.c,r.ts)});
+        $('#modal').querySelectorAll('.adj').forEach(b=>b.onclick=()=>{const l=L.find(x=>x.code===b.dataset.a),it=itemBy(b.dataset.a);render();adjDlg(it,{qi:(+l.full||0)*it.f+(+l.part||0),reason:'นับจริงไม่ตรงกับระบบ'})});
       }catch(e){closeModal();if(!fail(e,save))toast('บันทึกไม่สำเร็จ: '+(e.message||e),1)}};
   }
 }
@@ -1191,6 +1195,34 @@ function newItemDlg(){
 }
 
 /* ===== 6) Dashboard ===== */
+// ปรับยอดคงคลัง (ต้องใส่รหัสผ่าน · ระบบบันทึกประวัติในแท็บ "ปรับยอดคงคลัง")
+function adjDlg(it,pre){
+  if(!it)return;const b=bal(it.c),one=it.f===1||it.ru===it.iu;pre=pre||{};
+  const RS=['นับจริงไม่ตรงกับระบบ','ลืมบันทึกรับเข้า','ลืมบันทึกเบิก','ของเสีย / หมดอายุ'];let rs=pre.reason||'';
+  modal(`<h3>⚖️ ปรับยอดคงคลัง</h3><div><b>${esc(it.n)}</b><div class="sub">${esc(it.c)} · ห้อง${esc(it.r)}</div></div>
+    <div style="margin:8px 0">ยอดในระบบตอนนี้: <b>${esc(fp(b.s,it))}</b></div>
+    <label>ยอดที่ถูกต้อง (นับจริง)</label>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input id="aF" type="number" inputmode="decimal" min="0" step="any" style="width:110px" placeholder="0"> ${esc(it.ru)}
+      ${one?'':`<span>+</span><input id="aP" type="number" inputmode="decimal" min="0" step="any" style="width:110px" placeholder="0"> ${esc(it.iu)}`}</div>
+    <label style="margin-top:10px;display:block">เหตุผล</label><div class="chips" id="aR">${RS.map(x=>`<button class="chip ${x===rs?'on':''}" data-r="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+    <input id="aRt" placeholder="✏️ หรือพิมพ์เหตุผลเอง" style="width:100%;margin-top:6px">
+    <label style="margin-top:10px;display:block">รหัสผ่าน</label><input id="aPw" type="password" autocomplete="off" style="width:100%">
+    <div class="acts"><button class="btn" id="mNo">ยกเลิก</button><button class="btn pri" id="mOk">บันทึกการแก้</button></div>`);
+  $('#aR').onclick=e=>{const c=e.target.closest('.chip');if(!c)return;rs=c.dataset.r;$('#aR').querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===c));$('#aRt').value=''};
+  $('#aRt').oninput=()=>{rs='';$('#aR').querySelectorAll('.chip').forEach(x=>x.classList.remove('on'))};
+  $('#mNo').onclick=closeModal;
+  if(pre.qi!=null){const q=Math.round(pre.qi*1e4)/1e4;if(one)$('#aF').value=q;else{const f=Math.floor(q/it.f+1e-9);$('#aF').value=f;$('#aP').value=Math.round((q-f*it.f)*1e4)/1e4}setTimeout(()=>$('#aPw').focus(),50)}else setTimeout(()=>$('#aF').focus(),50);
+  $('#mOk').onclick=async()=>{
+    const full=$('#aF').value,part=one?'':$('#aP').value,reason=($('#aRt').value.trim()||rs),pass=$('#aPw').value,user=($('#user').value||'').trim();
+    if(full===''&&part===''){toast('ใส่ยอดที่ถูกต้อง',1);return}
+    if(!reason){toast('เลือกหรือพิมพ์เหตุผล',1);return}
+    if(!user){toast('ใส่ชื่อผู้ใช้ด้านบนก่อน',1);return}
+    if(!pass){toast('ใส่รหัสผ่าน',1);$('#aPw').focus();return}
+    $('#mOk').disabled=true;$('#mOk').textContent='กำลังบันทึก…';
+    try{const r=await call('saveAdjust',{code:it.c,full,part,reason,pass,user});D.bal=r.bal;saveLocal();dash=null;closeModal();
+      toast(`ปรับยอดแล้ว ✓ ${fp(r.sys,it)} → ${fp(r.qi,it)}`);render(true)}
+    catch(e){$('#mOk').disabled=false;$('#mOk').textContent='บันทึกการแก้';if(!fail(e,()=>adjDlg(it)))toast((e.message||e),1)}};
+}
 async function renderDash(force){
   if(!dash||force){$('#main').innerHTML='<div class="empty">กำลังคำนวณ…</div>';dash=dashLocal()}
   const SO=D.secs||[],si=g=>{const i=SO.indexOf(g);return i<0?99:i},secNo=g=>si(g)<99?(si(g)+1)+'. '+g:g;
@@ -1221,15 +1253,15 @@ async function renderDash(force){
     if(!rows.length)html='<div class="empty">ไม่พบรายการ — ลองพิมพ์ชื่อสั้นลง หรือเลือก "ทั้งหมด"</div>';
     else if(dashMode==='card'){
       rows.forEach(r=>{const it=r.it;if(it.g!==last){html+=`<div class="chd">${esc(secNo(it.g))} <small style="font-weight:400">(${gsum(it.g)})</small></div>`;last=it.g}
-        html+=`<div class="ccard s-${r.st}"><div class="cn">${esc(it.n)} <button class="ued" data-e="${esc(r.c)}" title="แก้ราคา / หน่วย / Supplier">✏️</button><small>${esc(r.c)} · ${ROOMI[it.r]||''} ${esc(it.r)}${it.s?' · '+esc(it.s):''}</small><small>มูลค่า ${valTxt(r)}</small></div>
+        html+=`<div class="ccard s-${r.st}${adjd(r.c)?' adjd':''}"><div class="cn">${esc(it.n)} <button class="ued" data-e="${esc(r.c)}" title="แก้ราคา / หน่วย / Supplier">✏️</button><small>${esc(r.c)} · ${ROOMI[it.r]||''} ${esc(it.r)}${it.s?' · '+esc(it.s):''}</small><small>มูลค่า ${valTxt(r)}</small></div>
           <div class="cq"><b>${esc(r.txt)}</b><small>${r.st==='low'?'🔴 ต้องสั่ง':r.st==='nomin'?'⚪ ยังไม่ตั้งขั้นต่ำ':'🟢 '+lbl[r.st]}${r.min!=null?' · ขั้นต่ำ '+fmt(r.min)+' '+esc(it.ru):''}</small>
-          <small>คลัง ${esc(fp(r.store*it.f,it))}${r.front?' · หน้างาน '+esc(fp(r.front*it.f,it)):''}${r.sc?' · นับ '+dm(r.sc):''}</small></div></div>`});
+          <small>คลัง ${esc(fp(r.store*it.f,it))}<button class="adj" data-a="${esc(r.c)}">⚖️ ปรับยอด</button>${adjd(r.c)?`<span class="adjtag">ปรับยอด ${dm(bal(r.c).a)}</span>`:''}${r.front?' · หน้างาน '+esc(fp(r.front*it.f,it)):''}${r.sc?' · นับ '+dm(r.sc):''}</small></div></div>`});
       html=`<div class="cards">${html}</div>`;
     }else{
       const wl=dash.W.map((w,i)=>`เบิก ${i+1} สัปดาห์ก่อน<span class="sub">${dm(w[0])}–${dm(w[1])}</span>`);
       html=`<table id="dt"><thead><tr><th>สินค้า</th><th>หน่วย</th><th>คลัง</th><th>หน้างาน</th><th>คงเหลือรวม</th><th>Min</th><th>Max</th><th>สถานะ</th><th>แนะนำสั่ง</th>${wl.map(w=>`<th>${w}</th>`).join('')}<th>ราคา/หน่วยใหญ่</th><th>มูลค่า</th></tr></thead><tbody>`+
-      rows.map(r=>`${r.it.g!==last?(last=r.it.g,`<tr class="cat grp"><td colspan="15">${esc(secNo(r.it.g))} <small style="font-weight:400">(${gsum(r.it.g)})</small></td></tr>`):''}<tr class="r-${r.st}"><td class="nm">${esc(r.it.n)} <button class="ued" data-e="${esc(r.c)}" title="แก้ Supplier / หน่วย / หมวด / ราคา">✏️</button><span class="cd">${esc(r.c)} · ${esc(r.it.o)} · ห้อง${esc(r.it.r)}${r.it.s?' · '+esc(r.it.s):''}</span></td><td>${unitLbl(r.it)}</td>
-      <td class="num">${fmt(r.store)}</td><td class="num">${fmt(r.front)}</td><td class="num"><b>${fmt(r.total)}</b>${two(r.it)?`<span class="sub">${esc(r.txt)}</span>`:''}</td>
+      rows.map(r=>`${r.it.g!==last?(last=r.it.g,`<tr class="cat grp"><td colspan="15">${esc(secNo(r.it.g))} <small style="font-weight:400">(${gsum(r.it.g)})</small></td></tr>`):''}<tr class="r-${r.st}${adjd(r.c)?' adjd':''}"><td class="nm">${esc(r.it.n)} <button class="ued" data-e="${esc(r.c)}" title="แก้ Supplier / หน่วย / หมวด / ราคา">✏️</button><span class="cd">${esc(r.c)} · ${esc(r.it.o)} · ห้อง${esc(r.it.r)}${r.it.s?' · '+esc(r.it.s):''}</span></td><td>${unitLbl(r.it)}</td>
+      <td class="num">${fmt(r.store)}<button class="adj" data-a="${esc(r.c)}" title="ปรับยอดคงคลัง">⚖️</button></td><td class="num">${fmt(r.front)}</td><td class="num"><b>${fmt(r.total)}</b>${two(r.it)?`<span class="sub">${esc(r.txt)}</span>`:''}</td>
       <td class="num">${r.min==null?'–':fmt(r.min)}</td><td class="num">${r.max==null?'–':fmt(r.max)+(r.maxSim?'<span class="sim">*</span>':'')}</td>
       <td><span class="pill p-${r.st}">${r.st==='nomin'?'ไม่มี Min':lbl[r.st]}</span></td><td class="ord">${r.order?fmt(r.order):''}</td>
       ${r.w.map((v,i)=>`<td class="num">${dash.validW[i]?fmt(v):'–'}</td>`).join('')}
@@ -1242,8 +1274,8 @@ async function renderDash(force){
   $('#dcat').onchange=e=>{dashCat=e.target.value;renderDash()};$('#droom').onchange=e=>{dashRoom=e.target.value;renderDash()};
   $('#dsup').onchange=e=>{supF=e.target.value;renderDash()};
   $('#main').querySelectorAll('.seg button[data-m]').forEach(b=>b.onclick=()=>{dashMode=b.dataset.m;store('stock_dmode',dashMode);renderDash()});
-  $('#dbody').addEventListener('click',e=>{const b=e.target.closest('.ued');if(b)unitDlg(itemBy(b.dataset.e))});$('#dref').onclick=()=>renderDash(true);
-  $('#dpr').onclick=()=>{const m=dashMode;dashMode='table';draw();printHTML(`<h2>Dashboard สต็อก — โอชิเน ปลวกแดง (${dmy(dash.today)}) · มูลค่าสต็อก ฿${money(Math.round(tv))}</h2>`+$('#dt').outerHTML.replace(/<span class="sub">/g,'<br><span>').replace(/<button[^>]*>✏️<\/button>/g,''));dashMode=m;draw()};
+  $('#dbody').addEventListener('click',e=>{const b=e.target.closest('.ued');if(b)unitDlg(itemBy(b.dataset.e));const a=e.target.closest('.adj');if(a)adjDlg(itemBy(a.dataset.a))});$('#dref').onclick=()=>renderDash(true);
+  $('#dpr').onclick=()=>{const m=dashMode;dashMode='table';draw();printHTML(`<h2>Dashboard สต็อก — โอชิเน ปลวกแดง (${dmy(dash.today)}) · มูลค่าสต็อก ฿${money(Math.round(tv))}</h2>`+$('#dt').outerHTML.replace(/<span class="sub">/g,'<br><span>').replace(/<button[^>]*>✏️<\/button>/g,'').replace(/<button class="adj"[^>]*>[^<]*<\/button>/g,''));dashMode=m;draw()};
 }
 window.addEventListener('beforeunload',e=>{if(view!=='order'&&hasDraft()){e.preventDefault();e.returnValue=''}});
 boot();
