@@ -201,7 +201,7 @@ tr.r-low td{background:#fff5f5}tr.r-over td{background:#fffbea}
 </head>
 <body>
 <header>
-  <h1>📦 สต็อก โอชิเน ปลวกแดง <small style="font-size:11px;font-weight:400;opacity:.6">เว็บรุ่น 23/12 13:15</small></h1>
+  <h1>📦 สต็อก โอชิเน ปลวกแดง <small style="font-size:11px;font-weight:400;opacity:.6">เว็บรุ่น 23/12 14:20</small></h1>
   <nav id="nav">
     <button data-v="home" class="on">🏠 หน้าแรก</button>
     <button data-v="issue">📝 เบิกของ</button>
@@ -1224,22 +1224,41 @@ function adjDlg(it,pre){
       ${one?'':`<span>+</span><input id="aP" type="number" inputmode="decimal" min="0" step="any" style="width:110px" placeholder="0"> ${esc(it.iu)}`}</div>
     <label style="margin-top:10px;display:block">เหตุผล</label><div class="chips" id="aR">${RS.map(x=>`<button class="chip ${x===rs?'on':''}" data-r="${esc(x)}">${esc(x)}</button>`).join('')}</div>
     <input id="aRt" placeholder="✏️ หรือพิมพ์เหตุผลเอง" style="width:100%;margin-top:6px">
-    <label style="margin-top:10px;display:block">รหัสผ่าน</label><input id="aPw" type="password" autocomplete="off" style="width:100%">
     <div class="acts"><button class="btn" id="mNo">ยกเลิก</button><button class="btn pri" id="mOk">บันทึกการแก้</button></div>`);
   $('#aR').onclick=e=>{const c=e.target.closest('.chip');if(!c)return;rs=c.dataset.r;$('#aR').querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===c));$('#aRt').value=''};
   $('#aRt').oninput=()=>{rs='';$('#aR').querySelectorAll('.chip').forEach(x=>x.classList.remove('on'))};
   $('#mNo').onclick=closeModal;
-  if(pre.qi!=null){const q=Math.round(pre.qi*1e4)/1e4;if(one)$('#aF').value=q;else{const f=Math.floor(q/it.f+1e-9);$('#aF').value=f;$('#aP').value=Math.round((q-f*it.f)*1e4)/1e4}setTimeout(()=>$('#aPw').focus(),50)}else setTimeout(()=>$('#aF').focus(),50);
-  $('#mOk').onclick=async()=>{
-    const full=$('#aF').value,part=one?'':$('#aP').value,reason=($('#aRt').value.trim()||rs),pass=$('#aPw').value,user=($('#user').value||'').trim();
+  if(pre.qi!=null){const q=Math.round(pre.qi*1e4)/1e4;if(one)$('#aF').value=q;else{const f=Math.floor(q/it.f+1e-9);$('#aF').value=f;$('#aP').value=Math.round((q-f*it.f)*1e4)/1e4}}
+  setTimeout(()=>$('#aF').focus(),50);
+  $('#mOk').onclick=()=>{
+    const full=$('#aF').value,part=one?'':$('#aP').value,reason=($('#aRt').value.trim()||rs),user=($('#user').value||'').trim();
     if(full===''&&part===''){toast('ใส่ยอดที่ถูกต้อง',1);return}
     if(!reason){toast('เลือกหรือพิมพ์เหตุผล',1);return}
     if(!user){toast('ใส่ชื่อผู้ใช้ด้านบนก่อน',1);return}
-    if(!pass){toast('ใส่รหัสผ่าน',1);$('#aPw').focus();return}
-    $('#mOk').disabled=true;$('#mOk').textContent='กำลังบันทึก…';
-    try{const r=await call('saveAdjust',{code:it.c,full,part,reason,pass,user});D.bal=r.bal;if(r.pend!=null)D.pend=r.pend;saveLocal();dash=null;closeModal();
+    const qi=(+full||0)*(one?1:it.f)+(+part||0);
+    adjPass(it,{full,part,reason,user,qi},pre);
+  };
+}
+// ขั้นยืนยัน: กดบันทึกแล้วค่อยถามรหัสผ่าน
+function adjPass(it,v,pre){
+  const b=bal(it.c),d=Math.round((v.qi-b.s)*1e4)/1e4;
+  modal(`<h3>🔒 ใส่รหัสผ่านเพื่อยืนยัน</h3>
+    <div><b>${esc(it.n)}</b><div class="sub">${esc(it.c)}</div></div>
+    <div style="margin:8px 0">${esc(fp(b.s,it))} → <b>${esc(fp(v.qi,it))}</b> <span class="${d<0?'neg':''}">(${d<0?'−':'+'}${esc(fp(Math.abs(d),it))})</span><div class="sub">เหตุผล: ${esc(v.reason)} · ผู้แก้: ${esc(v.user)}</div></div>
+    <input id="aPw" type="password" autocomplete="off" placeholder="รหัสผ่าน" style="width:100%;font-size:18px">
+    <div id="aErr" class="neg" style="margin-top:6px;min-height:18px"></div>
+    <div class="acts"><button class="btn" id="mNo">ย้อนกลับ</button><button class="btn pri" id="mOk">ยืนยันปรับยอด</button></div>`);
+  setTimeout(()=>$('#aPw').focus(),50);
+  $('#mNo').onclick=()=>adjDlg(it,{...pre,qi:v.qi,reason:v.reason});
+  $('#aPw').onkeydown=e=>{if(e.key==='Enter')$('#mOk').click()};
+  $('#mOk').onclick=async()=>{
+    const pass=$('#aPw').value;if(!pass){$('#aErr').textContent='ใส่รหัสผ่าน';$('#aPw').focus();return}
+    $('#mOk').disabled=true;$('#mOk').textContent='กำลังบันทึก…';$('#aErr').textContent='';
+    try{const r=await call('saveAdjust',{code:it.c,full:v.full,part:v.part,reason:v.reason,pass,user:v.user});D.bal=r.bal;if(r.pend!=null)D.pend=r.pend;saveLocal();dash=null;closeModal();
       toast(`ปรับยอดแล้ว ✓ ${fp(r.sys,it)} → ${fp(r.qi,it)}`);render(true);if(pre.after)pre.after()}
-    catch(e){$('#mOk').disabled=false;$('#mOk').textContent='บันทึกการแก้';if(!fail(e,()=>adjDlg(it)))toast((e.message||e),1)}};
+    catch(e){$('#mOk').disabled=false;$('#mOk').textContent='ยืนยันปรับยอด';const m=String(e.message||e);
+      if(/รหัสผ่าน/.test(m)){$('#aErr').textContent='❌ รหัสผ่านไม่ถูกต้อง';$('#aPw').value='';$('#aPw').focus()}
+      else if(!fail(e,()=>adjPass(it,v,pre)))$('#aErr').textContent=m}};
 }
 async function renderDash(force){
   if(!dash||force){$('#main').innerHTML='<div class="empty">กำลังคำนวณ…</div>';dash=dashLocal()}
