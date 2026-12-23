@@ -62,6 +62,7 @@ td input.price{width:90px;font-size:15px;background:#fff}
 .rbtn .ic{font-size:24px}
 .rbtn small{font-size:12px;font-weight:600;opacity:.8}
 .rbtn.on{background:var(--rc);color:#fff}
+.pdot{display:inline-block;min-width:18px;height:18px;line-height:18px;border-radius:9px;background:#e53935;color:#fff;font-size:11px;font-weight:700;text-align:center;padding:0 5px;margin-left:5px;vertical-align:middle}
 .adj{border:1px solid #c9a227;background:#fff8e1;border-radius:8px;padding:2px 7px;cursor:pointer;font-size:12px;margin-left:4px}
 .ued{border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 7px;cursor:pointer;font-size:13px}
 .ued:hover{background:#eef1f6}
@@ -200,7 +201,7 @@ tr.r-low td{background:#fff5f5}tr.r-over td{background:#fffbea}
 </head>
 <body>
 <header>
-  <h1>📦 สต็อก โอชิเน ปลวกแดง <small style="font-size:11px;font-weight:400;opacity:.6">เว็บรุ่น 23/12 12:30</small></h1>
+  <h1>📦 สต็อก โอชิเน ปลวกแดง <small style="font-size:11px;font-weight:400;opacity:.6">เว็บรุ่น 23/12 13:15</small></h1>
   <nav id="nav">
     <button data-v="home" class="on">🏠 หน้าแรก</button>
     <button data-v="issue">📝 เบิกของ</button>
@@ -375,7 +376,7 @@ let syncing=false;
 async function resync(force){
   if(syncing||!D)return;if(!force&&$('#ov').classList.contains('show'))return;
   syncing=true;$('#sync').textContent='↻ …';
-  try{const n=await call('getInit');D=n;sortItems();dash=null;saveLocal();setSync();
+  try{const n=await call('getInit');D=n;sortItems();dash=null;saveLocal();setSync();pendDot();
     // ซิงค์อัตโนมัติ: อัปเดตข้อมูลเงียบ ๆ ไม่รีเฟรชหน้าจอระหว่างทำงาน (เห็นผลเมื่อเปลี่ยนหน้า/กด ↻)
     if(force&&!hasDraft()&&!$('#ov').classList.contains('show')){if(view==='front'&&sel)front=null;render(true)}
     if(force)toast('อัปเดตข้อมูลล่าสุดแล้ว')}
@@ -395,8 +396,10 @@ $('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
   document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x===b));render()});
 function hasDraft(){return Object.values(draft).some(o=>Array.isArray(o)?o.some(x=>x&&Object.values(x).some(v=>v!==''&&v!=null)):o&&typeof o==='object'&&Object.values(o).some(v=>v!==''&&v!=null))}
 let refreshVisible=()=>{};
+// จุดแดง: ของนับไม่ตรงที่ยังไม่ได้ปรับยอด
+function pendDot(){if(D&&D.bal)D.pend=Object.keys(D.bal).filter(c=>D.bal[c]&&D.bal[c].x&&itemBy(c)).length;const n=(D&&D.pend)||0,b=document.querySelector('nav button[data-v=store]');if(b){let d=b.querySelector('.pdot');if(n&&!d){d=document.createElement('span');d.className='pdot';b.append(d)}if(d){if(n)d.textContent=n;else d.remove()}}}
 function render(keepScroll){
-  const y=window.scrollY;setHH();navCenter();$('#foot').style.display='none';refreshVisible=()=>{};
+  const y=window.scrollY;setHH();navCenter();pendDot();$('#foot').style.display='none';refreshVisible=()=>{};
   if(view==='home')renderHome();
   else if(view==='waste')renderWaste();
   else if(view==='issue')sel?renderIssue():renderPicker('issue');
@@ -790,7 +793,7 @@ function renderStore(){
     <div class="bar"><span class="ttl">นับสต็อกหลังบ้าน · ${roomLbl(storeRoom)}</span>${supSelect('ssup')}
       <input type="search" id="q" placeholder="🔍 ค้นหารหัสหรือชื่อ"><label style="font-size:14px;white-space:nowrap"><input type="checkbox" id="only"> เฉพาะที่กรอก</label>
       <label style="font-size:14px;white-space:nowrap"><input type="checkbox" id="blind" ${blind?'checked':''}> ซ่อนยอดระบบ (นับแบบไม่เห็นยอด)</label>
-      <span id="sum" style="font-weight:700"></span><button class="btn" id="shortBtn">🔍 ของขาดรอตรวจ</button><button class="btn" id="lossBtn">📜 ประวัติของขาด</button></div>
+      <span id="sum" style="font-weight:700"></span><button class="btn" id="shortBtn">🔍 ของไม่ตรงรอตรวจ${D.pend?`<span class="pdot">${D.pend}</span>`:''}</button><button class="btn" id="lossBtn">📜 ประวัติของขาด</button></div>
     
     <table><thead><tr><th>#</th><th>รายการ</th>${blind?'':'<th>ระบบควรเหลือ<span class="sub">นับก่อน + รับ − เบิก</span></th>'}<th>นับเต็ม</th><th>นับเศษ</th><th>นับได้ · ส่วนต่าง</th></tr></thead>
     <tbody id="tb">${groupRows(items,roomKey(storeRoom),catHead,row,cols)}</tbody></table>`;
@@ -824,7 +827,7 @@ function renderStore(){
       <div class="acts"><button class="btn" id="mNo">แก้ไข</button><button class="btn pri" id="mOk">ยืนยันบันทึก</button></div>`);
     $('#mNo').onclick=closeModal;
     $('#mOk').onclick=async()=>{$('#mOk').disabled=true;$('#mOk').textContent='กำลังบันทึก…';
-      try{const r=await call('saveStoreCount',{date,user,lines:L});D.bal=r.bal;dash=null;draft={};
+      try{const r=await call('saveStoreCount',{date,user,lines:L});D.bal=r.bal;if(r.pend!=null)D.pend=r.pend;saveLocal();pendDot();dash=null;draft={};
         const loss=r.diffs.filter(x=>x.diff<0),tv=loss.reduce((s,x)=>s+(x.val||0),0);
         modal(`<h3>บันทึกยอดนับคลังแล้ว ✓ (${r.n} รายการ)</h3>
           ${r.diffs.length?`<div>ต่างจากระบบ ${r.diffs.length} รายการ${loss.length?` · <b class="neg">ขาด ${loss.length} รายการ ${money(tv)} บาท</b>`:''}</div>
@@ -862,15 +865,30 @@ async function lossDlg(from,to){
 }
 
 /* ===== ตรวจสอบของขาด: หายไปได้ยังไง จากตรงไหน ===== */
-async function shortDlg(){
-  modal('<div class="empty">กำลังโหลด…</div>');
-  try{const L=await call('getShortages');
-    modal(`<h3>🔍 ของขาดรอตรวจ (45 วันล่าสุด)</h3><div class="hint">จากการนับคลังที่ขาด และยังไม่ได้บันทึกสาเหตุครบ · กดเพื่อไล่ดูว่าหายไปไหน</div>
-      <div class="lst">${L.length?L.map((x,i)=>`<div><span>${esc(x.n)}<span class="sub">นับ ${dmy(x.date)} · ${esc(x.user)} · ยังไม่ทราบสาเหตุ ${esc(x.txt)}</span></span><span style="text-align:right"><b class="neg">${x.val!=null?money(x.val)+' ฿':''}</b><button class="btn" data-i="${i}" style="margin-left:8px">ตรวจสอบ</button></span></div>`).join(''):'<div class="empty">ไม่มีของขาดค้างตรวจ 👍</div>'}</div>
-      <div class="acts"><button class="btn" id="sc0">ปิด</button></div>`);
+// รายการนับไม่ตรง: คำนวณจากข้อมูลในเครื่อง (ไม่ต้องรอเซิร์ฟเวอร์)
+function pendList(){
+  const out=[];
+  Object.keys(D.bal||{}).forEach(c=>{const b=D.bal[c],x=b&&b.x,it=itemBy(c);if(!x||!it||it.a===false)return;
+    const diff=Math.round((x[2]-x[3])*1e4)/1e4,pu=b.p!=null?b.p:(it.p!=null?it.p/(it.f||1):null);
+    out.push({c,n:it.n,date:x[0],ts:x[1],q:x[2],sys:x[3],user:x[4],diff,now:b.s,target:Math.round((b.s+diff)*1e4)/1e4,txt:fp(Math.abs(diff),it),val:pu==null?null:Math.round(diff*pu*100)/100})});
+  return out.sort((a,b)=>(a.val||0)-(b.val||0)||(a.date<b.date?1:-1));
+}
+function shortDlg(){
+  const L=pendList();D.pend=L.length;pendDot();
+  {
+    const row=(x,i)=>{const it=itemBy(x.c);if(!it)return '';const neg=x.diff<0;
+      return `<div style="align-items:flex-start"><span>${esc(x.n)}<span class="sub">นับ ${dmy(x.date)} · ${esc(x.user||'')} · นับได้ ${esc(fp(x.q,it))} · ระบบตอนนับ ${esc(fp(x.sys,it))}</span>
+        <span class="sub">ระบบตอนนี้ <b>${esc(fp(x.now,it))}</b> → ถ้ายืนยันยอดนับ ปรับเป็น <b>${esc(fp(x.target,it))}</b>${Math.abs(x.now-x.sys)>1e-9?' (รวมรับ/เบิกหลังนับแล้ว)':''}</span></span>
+        <span style="text-align:right;white-space:nowrap"><b class="${neg?'neg':''}">${neg?'ขาด ':'เกิน +'}${esc(x.txt)}</b>${x.val!=null?`<span class="sub">${money(Math.abs(x.val))} ฿</span>`:''}
+        <span style="display:flex;gap:6px;justify-content:flex-end;margin-top:4px"><button class="btn" data-t="${i}" style="padding:3px 10px;font-size:13px">🔍 ตรวจสอบ</button><button class="adj" data-i="${i}">⚖️ ปรับยอด</button></span></span></div>`};
+    modal(`<h3>🔍 ของไม่ตรงรอตรวจ <span class="pdot" style="${L.length?'':'background:var(--grn)'}">${L.length}</span></h3>
+      <div class="hint">ผลนับคลังล่าสุดที่ไม่เท่ากับระบบ และยังไม่ได้ปรับยอด · 🔍 ตรวจสอบ = ไล่ดูว่ารับ/เบิกอะไรไปบ้าง · ⚖️ ปรับยอด = ยืนยันยอดนับ (ต้องใส่รหัสผ่าน) แล้วรายการจะหายจากหน้านี้ · ถ้านับผิด ให้นับใหม่ในหน้านับคลัง</div>
+      <div class="lst">${L.length?L.map(row).join(''):'<div class="empty">นับคลังตรงกับระบบทุกรายการ 👍</div>'}</div>
+      <div class="acts"><button class="btn" id="sc0">ปิด</button></div>`,true);
     $('#sc0').onclick=closeModal;
-    $('#modal').querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>{const x=L[+b.dataset.i];traceDlg(x.c,x.ts)});
-  }catch(e){closeModal();if(!fail(e,shortDlg))toast(e.message||String(e),1)}
+    $('#modal').querySelectorAll('button[data-t]').forEach(b=>b.onclick=()=>{const x=L[+b.dataset.t];traceDlg(x.c,x.ts)});
+    $('#modal').querySelectorAll('button.adj[data-i]').forEach(b=>b.onclick=()=>{const x=L[+b.dataset.i];adjDlg(itemBy(x.c),{qi:x.target,reason:'นับจริงไม่ตรงกับระบบ',after:shortDlg})});
+  }
 }
 async function traceDlg(code,ts){
   const it=itemBy(code);if(!it)return;
@@ -1219,8 +1237,8 @@ function adjDlg(it,pre){
     if(!user){toast('ใส่ชื่อผู้ใช้ด้านบนก่อน',1);return}
     if(!pass){toast('ใส่รหัสผ่าน',1);$('#aPw').focus();return}
     $('#mOk').disabled=true;$('#mOk').textContent='กำลังบันทึก…';
-    try{const r=await call('saveAdjust',{code:it.c,full,part,reason,pass,user});D.bal=r.bal;saveLocal();dash=null;closeModal();
-      toast(`ปรับยอดแล้ว ✓ ${fp(r.sys,it)} → ${fp(r.qi,it)}`);render(true)}
+    try{const r=await call('saveAdjust',{code:it.c,full,part,reason,pass,user});D.bal=r.bal;if(r.pend!=null)D.pend=r.pend;saveLocal();dash=null;closeModal();
+      toast(`ปรับยอดแล้ว ✓ ${fp(r.sys,it)} → ${fp(r.qi,it)}`);render(true);if(pre.after)pre.after()}
     catch(e){$('#mOk').disabled=false;$('#mOk').textContent='บันทึกการแก้';if(!fail(e,()=>adjDlg(it)))toast((e.message||e),1)}};
 }
 async function renderDash(force){
