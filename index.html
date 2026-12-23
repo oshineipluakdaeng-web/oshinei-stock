@@ -201,7 +201,7 @@ tr.r-low td{background:#fff5f5}tr.r-over td{background:#fffbea}
 </head>
 <body>
 <header>
-  <h1>📦 สต็อก โอชิเน ปลวกแดง <small style="font-size:11px;font-weight:400;opacity:.6">เว็บรุ่น 23/12 15:30</small></h1>
+  <h1>📦 สต็อก โอชิเน ปลวกแดง <small style="font-size:11px;font-weight:400;opacity:.6">เว็บรุ่น 23/12 16:40</small></h1>
   <nav id="nav">
     <button data-v="home" class="on">🏠 หน้าแรก</button>
     <button data-v="issue">📝 เบิกของ</button>
@@ -793,13 +793,13 @@ function renderStore(){
     <div class="bar"><span class="ttl">นับสต็อกหลังบ้าน · ${roomLbl(storeRoom)}</span>${supSelect('ssup')}
       <input type="search" id="q" placeholder="🔍 ค้นหารหัสหรือชื่อ"><label style="font-size:14px;white-space:nowrap"><input type="checkbox" id="only"> เฉพาะที่กรอก</label>
       <label style="font-size:14px;white-space:nowrap"><input type="checkbox" id="blind" ${blind?'checked':''}> ซ่อนยอดระบบ (นับแบบไม่เห็นยอด)</label>
-      <span id="sum" style="font-weight:700"></span><button class="btn" id="shortBtn">🔍 ของไม่ตรงรอตรวจ${D.pend?`<span class="pdot">${D.pend}</span>`:''}</button><button class="btn" id="lossBtn">📜 ประวัติของขาด</button></div>
+      <span id="sum" style="font-weight:700"></span><button class="btn" id="shortBtn">🔍 ของไม่ตรงรอตรวจ${D.pend?`<span class="pdot">${D.pend}</span>`:''}</button></div>
     
     <table><thead><tr><th>#</th><th>รายการ</th>${blind?'':'<th>ระบบควรเหลือ<span class="sub">นับก่อน + รับ − เบิก</span></th>'}<th>นับเต็ม</th><th>นับเศษ</th><th>นับได้ · ส่วนต่าง</th></tr></thead>
     <tbody id="tb">${groupRows(items,roomKey(storeRoom),catHead,row,cols)}</tbody></table>`;
   $('#main').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{storeRoom=b.dataset.r;render()});
   $('#ssup').onchange=e=>{supF=e.target.value;render(true)};
-  $('#shortBtn').onclick=shortDlg;$('#lossBtn').onclick=()=>lossDlg();
+  $('#shortBtn').onclick=shortDlg;
   $('#tb').addEventListener('click',e=>{const b=e.target.closest('.trc');if(b)traceDlg(b.dataset.c,null)});
   $('#blind').onchange=e=>{store('stock_blind',e.target.checked?'1':'0');render(true)};
   const tb=$('#tb');
